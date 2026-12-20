@@ -175,16 +175,21 @@
 }
 
 @media screen and (max-width: 600px) {
-
   .intro-names {
-    font-size: clamp(23px, 7vw, 34px) !important;
-    white-space: nowrap !important;
+    font-size: clamp(30px, 8vw, 40px) !important;
+    white-space: normal !important;
+    text-align: center !important;
     letter-spacing: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    line-height: 1.2 !important;
-    padding: 0 5px !important;
+    width: 90% !important;
+    max-width: 90% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    line-height: 1.12 !important;
+    padding: 0 !important;
+    overflow-wrap: normal !important;
   }
+}
+
 
   .intro-line {
     font-size: 14px !important;
