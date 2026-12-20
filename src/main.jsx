@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3, Flower2, Heart, MapPin, Menu, Music2, Pause, Play, Send, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import './styles.css'
 import './festival.css'
-import storyCouple from './story-couple.png'
+import templeIntro from './temple-wedding-intro.jpg'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -41,7 +41,18 @@ function makeCalendarFile(event) {
   const a = document.createElement('a'); a.href = url; a.download = `${event.id}.ics`; a.click(); URL.revokeObjectURL(url)
 }
 function Palace() {
-  return <div className="palace-art" aria-hidden="true"><div className="sun-glow"/><div className="palace-ground"/><div className="palace-main"><div className="main-dome"/><div className="main-spire"/><div className="main-arch"><div className="door"/></div><div className="balcony"/></div><div className="palace-wing wing-left"><div className="small-dome"/><div className="wing-window"/></div><div className="palace-wing wing-right"><div className="small-dome"/><div className="wing-window"/></div><div className="palace-tower tower-left"><div className="tower-cap"/></div><div className="palace-tower tower-right"><div className="tower-cap"/></div><div className="palace-steps"/></div>
+  return (
+    <div
+      className="palace-art"
+      aria-hidden="true"
+      style={{
+        backgroundImage: `url(${templeIntro})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center center',
+        backgroundRepeat: 'no-repeat'
+      }}
+    />
+  )
 }
 function Petals() { return <div className="petal-field" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{'--i':i,'--delay':`${(i%7)*-1.4}s`,'--left':`${(i*17)%100}%`}}/>)}</div> }
 function EventCard({ event, index }) {
