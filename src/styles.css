@@ -37,3 +37,36 @@
   opacity: 1 !important;
 }
 
+/* Improve opening screen text readability */
+.intro-screen .intro-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(35, 5, 18, 0.32) 0%,
+    rgba(35, 5, 18, 0.12) 45%,
+    rgba(35, 5, 18, 0.38) 100%
+  ) !important;
+}
+
+/* Main couple names */
+.intro-screen .intro-names {
+  color: #fff8ed !important;
+  font-size: clamp(42px, 6vw, 76px) !important;
+  letter-spacing: 2px !important;
+  text-shadow: 0 3px 14px rgba(35, 5, 18, 0.8) !important;
+}
+
+/* Opening tagline */
+.intro-screen .intro-line {
+  color: #fff0d0 !important;
+  font-size: 23px !important;
+  text-shadow: 0 2px 9px rgba(35, 5, 18, 0.9) !important;
+}
+
+/* Subtitle below names */
+.intro-screen .intro-subtitle {
+  color: #ffe4b0 !important;
+  font-size: 10px !important;
+  letter-spacing: 3px !important;
+  text-shadow: 0 2px 8px rgba(35, 5, 18, 0.9) !important;
+}
+
