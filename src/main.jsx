@@ -1,21 +1,80 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createClient } from '@supabase/supabase-js'
-import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, Clock3, Flower2, Heart, MapPin, Menu, Music2, Pause, Play, Send, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Flower2, Heart, MapPin, Menu, Music2, Send, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import './styles.css'
 import './festival.css'
 import templeIntro from './temple-wedding-intro.jpg'
+import chapter01Beginning from './assets/chapter-01-beginning.jpg'
+import chapter02Plans from './assets/chapter-02-plans.jpg'
+import chapter03Request from './assets/chapter-03-request.jpg'
+import chapter04Birthday from './assets/chapter-04-birthday.jpg'
+import chapter05FirstDate from './assets/chapter-05-first-date.jpg'
+import chapter06Confession from './assets/chapter-06-confession.jpg'
+import chapter07NextChapter from './assets/chapter-07-next-chapter.jpg'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null
+const googleScriptUrl = (import.meta.env.VITE_GOOGLE_SCRIPT_URL || '').trim()
+const RSVP_STORAGE_KEY = 'aa_wedding_rsvp_phones_v1'
+const normalizePhoneDigits = raw => String(raw || '').replace(/\D/g, '')
+const getPhoneKey = digits => (digits.length > 10 ? digits.slice(-10) : digits)
+const getSavedPhones = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RSVP_STORAGE_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch { return [] }
+}
+const saveSubmittedPhone = key => {
+  try {
+    const list = getSavedPhones()
+    if (!list.includes(key)) localStorage.setItem(RSVP_STORAGE_KEY, JSON.stringify([...list, key]))
+  } catch { /* ignore storage errors */ }
+}
+
+const FAROHAR_MAPS_URL = 'https://share.google/WrOvpKvJFMhsCMPjZ'
+const ZINIBAA_MAPS_URL = 'https://maps.app.goo.gl/6UGxo4Q8Xo3ph9oL9'
 
 const events = [
-  { id: 'abhishek-grahsatak', title: "Abhishek's Grahsatak", date: '26 February 2027', time: '10:00 AM', venue: 'Jhiniba Farm', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: 'https://www.google.com/maps/search/?api=1&query=Jhiniba+Farm+Beside+Ramji+Residency+Jahangirpura+Surat+Gujarat+India', day: '26 FEB', category: 'Abhishek’s Day', icon: '✦' },
-  { id: 'reception', title: 'Reception', date: '26 February 2027', time: '7:00 PM', venue: 'Jhiniba Farm', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: 'https://www.google.com/maps/search/?api=1&query=Jhiniba+Farm+Beside+Ramji+Residency+Jahangirpura+Surat+Gujarat+India', day: '26 FEB', category: 'A celebration together', icon: '❋' },
-  { id: 'anjali-grahsatak', title: "Anjali's Grahsatak", date: '27 February 2027', time: '10:00 AM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: 'https://www.google.com/maps/search/?api=1&query=Farohar+Farms+Opposite+Pal+RTO+Adajan+Surat+Gujarat+India', day: '27 FEB', category: 'Anjali’s Day', icon: '✿' },
-  { id: 'marriage', title: 'Marriage', date: '27 February 2027', time: '7:00 PM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: 'https://www.google.com/maps/search/?api=1&query=Farohar+Farms+Opposite+Pal+RTO+Adajan+Surat+Gujarat+India', day: '27 FEB', category: 'The forever begins', icon: '♡' },
+  { id: 'abhishek-grahsatak', title: "Abhishek's Grahsatak", date: '26 February 2027', time: '10:00 AM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: "Abhishek’s Day", icon: '✦' },
+  { id: 'reception', title: 'Reception', date: '26 February 2027', time: '7:00 PM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: 'A celebration together', icon: '❋' },
+  { id: 'anjali-grahsatak', title: "Anjali's Grahsatak", date: '27 February 2027', time: '10:00 AM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: "Anjali’s Day", icon: '✿' },
+  { id: 'marriage', title: 'Marriage', date: '27 February 2027', time: '7:00 PM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: 'The forever begins', icon: '♡' },
 ]
+
+const venues = [
+  {
+    id: 'zinibaa',
+    dateLabel: '26 FEBRUARY 2027',
+    dayBadge: '26 FEB',
+    name: 'ZINIBAA FARM',
+    shortTag: 'ZINIBAA FARM',
+    landmark: 'Beside Ramji Residency, Jahangirpura',
+    address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India.',
+    mapUrl: ZINIBAA_MAPS_URL,
+    embedUrl: 'https://maps.google.com/maps?q=Zinibaa+Farm,+Ramji+Residency,+Jahangirpura,+Surat,+Gujarat&t=&z=15&ie=UTF8&iwloc=&output=embed',
+    eventIds: ['abhishek-grahsatak', 'reception'],
+    artClass: 'venue-art-one',
+    symbol: '✦',
+  },
+  {
+    id: 'farohar',
+    dateLabel: '27 FEBRUARY 2027',
+    dayBadge: '27 FEB',
+    name: 'Farohar Farms',
+    shortTag: 'FAROHAR FARMS',
+    landmark: 'Opposite Pal RTO, Adajan',
+    address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India.',
+    mapUrl: FAROHAR_MAPS_URL,
+    embedUrl: 'https://maps.google.com/maps?q=Farohar+Farms,+Opposite+Pal+RTO,+Adajan,+Surat,+Gujarat&t=&z=15&ie=UTF8&iwloc=&output=embed',
+    eventIds: ['anjali-grahsatak', 'marriage'],
+    artClass: 'venue-art-two',
+    symbol: '✧',
+  },
+]
+
+const dayLabels = {
+  full: { day1: "ABHISHEK'S DAY · ZINIBAA FARM", day2: "ANJALI'S DAY · FAROHAR FARMS" },
+  abhishek: { day1: "ABHISHEK'S DAY · ZINIBAA FARM", day2: 'THE WEDDING DAY · FAROHAR FARMS' },
+  anjali: { day1: 'RECEPTION · ZINIBAA FARM', day2: "ANJALI'S DAY · FAROHAR FARMS" },
+}
 const inviteSets = {
   full: { label: 'The complete invitation', ids: events.map(e => e.id) },
   abhishek: { label: "Abhishek's invitation", ids: ['abhishek-grahsatak', 'reception', 'marriage'] },
@@ -27,7 +86,7 @@ function getInviteType() {
   if (path.includes('/invite/anjali')) return 'anjali'
   return 'full'
 }
-function makeCalendarFile(event) {
+function getEventTimeRange(event) {
   const [day, month, year] = event.date.split(' ')
   const months = { January:'01', February:'02', March:'03', April:'04', May:'05', June:'06', July:'07', August:'08', September:'09', October:'10', November:'11', December:'12' }
   const [hourRaw, minute, meridiem] = event.time.match(/(\d+):(\d+)\s(AM|PM)/).slice(1)
@@ -36,7 +95,24 @@ function makeCalendarFile(event) {
   const start = `${year}${months[month]}${day.padStart(2,'0')}T${String(hour).padStart(2,'0')}${minute}00`
   const endHour = String((hour + 2) % 24).padStart(2,'0')
   const end = `${year}${months[month]}${day.padStart(2,'0')}T${endHour}${minute}00`
-  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Abhishek and Anjali//Wedding//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${event.id}@abhishek-anjali-wedding`,`DTSTAMP:20261123T000000Z`,`DTSTART;TZID=Asia/Kolkata:${start}`,`DTEND;TZID=Asia/Kolkata:${end}`,`SUMMARY:${event.title} — Abhishek & Anjali`,`LOCATION:${event.venue}, ${event.address}`,`DESCRIPTION:Join us to celebrate Abhishek & Anjali.`, 'END:VEVENT','END:VCALENDAR'].join('\r\n')
+  return { start, end }
+}
+function getGoogleCalendarUrl(event) {
+  const { start, end } = getEventTimeRange(event)
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${event.title} — Abhishek & Anjali`,
+    dates: `${start}/${end}`,
+    ctz: 'Asia/Kolkata',
+    location: `${event.venue}, ${event.address}`,
+    details: 'Join us to celebrate Abhishek & Anjali in Surat.',
+  })
+  return `https://calendar.google.com/calendar/render?${params.toString()}`
+}
+function makeCalendarFile(event) {
+  const { start, end } = getEventTimeRange(event)
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Abhishek and Anjali//Wedding//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${event.id}@abhishek-anjali-wedding`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kolkata:${start}`,`DTEND;TZID=Asia/Kolkata:${end}`,`SUMMARY:${event.title} — Abhishek & Anjali`,`LOCATION:${event.venue}, ${event.address}`,'DESCRIPTION:Join us to celebrate Abhishek & Anjali in Surat.','END:VEVENT','END:VCALENDAR'].join('\r\n')
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = `${event.id}.ics`; a.click(); URL.revokeObjectURL(url)
 }
@@ -56,25 +132,39 @@ function Palace() {
 }
 function Petals() { return <div className="petal-field" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{'--i':i,'--delay':`${(i%7)*-1.4}s`,'--left':`${(i*17)%100}%`}}/>)}</div> }
 function EventCard({ event, index }) {
-  return <article className="event-card" style={{'--card-index': index}}><div className="event-topline"><span>{event.category}</span><span className="event-symbol">{event.icon}</span></div><div className="event-date">{event.day}</div><h3>{event.title}</h3><div className="event-detail"><CalendarDays size={16}/><span>{event.date}</span></div><div className="event-detail"><Clock3 size={16}/><span>{event.time} <small>IST</small></span></div><div className="event-venue"><MapPin size={17}/><div><strong>{event.venue}</strong><p>{event.address}</p></div></div><div className="event-actions"><a href={event.map} target="_blank" rel="noreferrer" className="text-link">Get directions <ArrowRight size={14}/></a><button className="calendar-btn" onClick={()=>makeCalendarFile(event)}><CalendarDays size={15}/> Add to calendar</button></div></article>
+  return (
+    <article className="event-card" style={{'--card-index': index}}>
+      <div className="event-topline"><span>{event.category}</span><span className="event-symbol">{event.icon}</span></div>
+      <div className="event-date">{event.day}</div>
+      <h3>{event.title}</h3>
+      <div className="event-detail"><CalendarDays size={16}/><span>{event.date}</span></div>
+      <div className="event-detail"><Clock3 size={16}/><span>{event.time} <small>IST</small></span></div>
+      <div className="event-venue"><MapPin size={17}/><div><strong>{event.venue}</strong><p>{event.address}</p></div></div>
+      <div className="event-actions">
+        <a href={event.map} target="_blank" rel="noreferrer" className="text-link">Get directions <ArrowRight size={14}/></a>
+        <div className="calendar-group">
+          <a href={getGoogleCalendarUrl(event)} target="_blank" rel="noreferrer" className="calendar-btn"><CalendarDays size={14}/> Google Calendar</a>
+          <button type="button" className="calendar-btn calendar-ics" onClick={()=>makeCalendarFile(event)} title="Download calendar invite (.ics)">.ics</button>
+        </div>
+      </div>
+    </article>
+  )
 }
 const story = [
-  { n:'01', year:'THE BEGINNING', title:'Same place. Different departments.', place:'Torrent Power · Surat', text:'Same organisation. Different departments. Abhishek wanted to say hello, but somehow never found the right moment.', visual:'office', caption:'Operations × HR' },
-  { n:'02', year:'2023 — 2025', title:'Life had its own plans.', place:'A little distance, a familiar connection', text:'Then he moved away for higher studies, while life took them on different journeys. Yet, one familiar connection remained.', visual:'calendar', caption:'Facebook friends, quietly' },
-  { n:'03', year:'2025', title:'The request that took courage.', place:'Instagram · Request sent', text:"A new Instagram account, a few familiar connections... and one request that took a little extra courage. Anjali accepted within a day. But Abhishek's next challenge was much bigger: finding the perfect first message!", visual:'phone', caption:'Type. Delete. Overthink. Repeat.' },
-  { n:'04', year:'2026', title:'One little birthday wish.', place:'A conversation begins', text:'For almost a year, Abhishek was preparing himself to start a conversation. Sometimes, all it takes is one little birthday wish to change the course of a story.', visual:'birthday', caption:'The first message that mattered' },
-  { n:'05', year:'THE FIRST DATE', title:'A little spark.', place:'Coffee, conversations & more', text:'One meeting turned into many. Conversations became memories. And somewhere along the way, a little spark became something special.', visual:'cafe', caption:'One date became many memories' },
-  { n:'06', year:'THE CONFESSION', title:'The feeling was mutual.', place:'Two hearts, one honest moment', text:'And one day, they finally said what their hearts already knew.', visual:'confession', caption:'The beginning of always' },
-  { n:'07', year:'THE NEXT CHAPTER', title:'From a friend request to forever.', place:'Abhishek & Anjali · 2027', text:"Two journeys. One beautiful destination. And now, our next chapter begins. We'd be delighted to have you celebrate it with us!", visual:'wedding', caption:'Save the date · 26 & 27 February 2027' },
+  { n:'01', year:'THE BEGINNING', title:'Same place. Different departments.', place:'Same workplace · Surat', text:'Same organisation. Different departments. Abhishek wanted to say hello, but somehow never found the right moment.', visual:'office', image:chapter01Beginning, alt:'3D animated illustration of Abhishek working in Operations and glancing thoughtfully toward Anjali in Human Resources, wondering: Should I say hello?', caption:'Operations × HR' },
+  { n:'02', year:'2023 — 2025', title:'Life had its own plans.', place:'A little distance, a familiar connection', text:'Then he moved away for higher studies, while life took them on different journeys. Yet, one familiar connection remained.', visual:'calendar', image:chapter02Plans, alt:'3D animated illustration of Abhishek walking through a sunlit university campus while Anjali smiles by a sunny window in Surat, linked by a subtle golden thread.', caption:'Facebook friends, quietly' },
+  { n:'03', year:'2025', title:'The request that took courage.', place:'Instagram · Request sent', text:"A new Instagram account, a few familiar connections... and one request that took a little extra courage. Anjali accepted within a day. But Abhishek's next challenge was much bigger: finding the perfect first message!", visual:'phone', image:chapter03Request, alt:'3D animated illustration of Abhishek sending an Instagram follow request in the evening and Anjali smiling as she accepts it the next day.', caption:'Request sent. Accepted a day later.' },
+  { n:'04', year:'2026', title:'One little birthday wish.', place:'A conversation begins', text:'For almost a year, Abhishek was preparing himself to start a conversation. Sometimes, all it takes is one little birthday wish to change the course of a story.', visual:'birthday', image:chapter04Birthday, alt:'3D animated illustration of Abhishek sending a Happy Birthday wish and Anjali smiling beside a candlelit birthday cake.', caption:'The first message that mattered' },
+  { n:'05', year:'THE FIRST DATE', title:'A little spark.', place:'Coffee, conversations & more', text:'One meeting turned into many. Conversations became memories. And somewhere along the way, a little spark became something special.', visual:'cafe', image:chapter05FirstDate, alt:'3D animated illustration of Abhishek and Anjali laughing over coffee and cafe food at a warm golden-lit boutique cafe.', caption:'One date became many memories' },
+  { n:'06', year:'THE CONFESSION', title:'Two hearts, one honest moment.', place:'The feeling was mutual', text:'And one day, they finally said what their hearts already knew.', visual:'confession', image:chapter06Confession, alt:'3D animated illustration of Abhishek and Anjali holding hands on a fairy-lit twilight rooftop under a crescent moon.', caption:'The beginning of always' },
+  { n:'07', year:'THE NEXT CHAPTER', title:'From a friend request to forever.', place:'Abhishek & Anjali · 2027', text:'Some stories take a little longer. Ours was worth every moment.', visual:'wedding', image:chapter07NextChapter, alt:'3D animated illustration of Abhishek and Anjali in traditional Indian wedding attire holding hands inside a glowing floral mandap.', caption:'Save the date · 26 & 27 February 2027' },
 ]
-function StoryVisual({type}) {
-  if(type==='office') return <div className="scene-visual office-scene"><div className="office-sign">TORRENT POWER</div><div className="desk desk-a"><span>⚙️</span><small>OPERATIONS</small></div><div className="desk desk-b"><span>📋</span><small>HUMAN RESOURCES</small></div><div className="mini-person boy"><i/><b/></div><div className="mini-person girl"><i/><b/></div><div className="thought">Should I say hello?</div></div>
-  if(type==='calendar') return <div className="scene-visual calendar-scene"><div className="calendar-page"><span>2023</span><strong>NEW<br/>CHAPTER</strong><small>✦ &nbsp; 2025</small></div><div className="road-line"/><div className="tiny-figure">🚶🏻‍♂️</div><div className="social-note">Still friends <Heart size={13}/></div></div>
-  if(type==='phone') return <div className="scene-visual phone-scene"><div className="phone"><div className="phone-top">9:41　● ● ●</div><div className="insta-head">◎ Instagram</div><div className="avatar">A</div><strong>anjali</strong><small>Suggested for you</small><div className="follow-pill">Requested ✓</div><div className="typing">Should I say hi?<br/><span>Hey Anjali... ✕</span><span>Hi! How are you? ✕</span><b>Happy birthday! ✓</b></div></div><div className="accept-note">Request accepted ✨</div></div>
-  if(type==='birthday') return <div className="scene-visual birthday-scene"><div className="birthday-card"><span>🎂</span><strong>Happy Birthday!</strong><small>Hope you have a lovely day ✨</small><div className="message-heart">♥</div></div><div className="confetti">✦　✧　✦</div></div>
-  if(type==='cafe') return <div className="scene-visual cafe-scene"><div className="cafe-window"><div className="window-glow"/><span>☕</span><i>♡</i></div><div className="cafe-table"/><div className="cafe-couple"><b>●</b><b>●</b></div><div className="cafe-caption">A table for two</div></div>
-  if(type==='confession') return <div className="scene-visual confession-scene"><div className="moon"/><div className="heart-orbit">♡</div><div className="silhouette one">●<i/></div><div className="silhouette two">●<i/></div><div className="confession-caption">“I feel the same.”</div></div>
-  return <div className="scene-visual wedding-scene story-couple-scene"><img src={storyCouple} alt="A 3D animated portrait of Abhishek and Anjali together"/><div className="wedding-lamps">✦　✧　✦</div></div>
+function StoryVisual({chapter}) {
+  return (
+    <div className="scene-visual story-image-scene">
+      <img src={chapter.image} alt={chapter.alt} loading="eager" decoding="async" />
+    </div>
+  )
 }
 function App() {
   const inviteType = getInviteType()
@@ -82,14 +172,17 @@ function App() {
   const visibleEvents = events.filter(e=>invite.ids.includes(e.id))
   const [introDone,setIntroDone] = useState(false)
   const [menuOpen,setMenuOpen] = useState(false)
+  const [scrolled,setScrolled] = useState(false)
   const [storyIndex,setStoryIndex] = useState(0)
   const [musicOn,setMusicOn] = useState(false)
-  const [galleryIndex,setGalleryIndex] = useState(null)
   const [rsvpStatus,setRsvpStatus] = useState('')
+  const [rsvpTone,setRsvpTone] = useState('')
   const [rsvpBusy,setRsvpBusy] = useState(false)
-  const [form,setForm] = useState({name:'',phone:'',message:'',responses:{}})
+  const [rsvpReceipt,setRsvpReceipt] = useState(null)
+  const [form,setForm] = useState({name:'',phone:'',guestCount:1,selectedFunctions:[],unableToAttend:false,message:'',website:''})
   const musicContextRef = useRef(null)
   const musicTimerRef = useRef(null)
+  const touchStartXRef = useRef(null)
   const sectionEvents = useMemo(()=>visibleEvents,[inviteType])
   const weddingDate = new Date('2027-02-27T19:00:00+05:30').getTime()
   const [now,setNow] = useState(Date.now())
@@ -130,38 +223,332 @@ function App() {
     return ()=>{ if(musicTimerRef.current) clearInterval(musicTimerRef.current); ctx.close().catch(()=>{}); musicContextRef.current=null }
   },[musicOn])
   useEffect(()=>{ if(introDone) document.body.classList.add('intro-finished'); return()=>document.body.classList.remove('intro-finished') },[introDone])
-  const scrollTo = id => { document.getElementById(id)?.scrollIntoView({behavior:'smooth'});setMenuOpen(false) }
-  const setResponse = (id,key,value)=>setForm(prev=>({...prev,responses:{...prev.responses,[id]:{...(prev.responses[id]||{}),[key]:value}}}))
-  async function submitRsvp(e){
-    e.preventDefault(); setRsvpStatus('')
-    if(!form.name.trim()){setRsvpStatus('Please add your name so we know who is responding.');return}
-    const answers = visibleEvents.map(ev=>({event_id:ev.id,attendance:form.responses[ev.id]?.attendance||'No response',attendees:Number(form.responses[ev.id]?.attendees||1),attendee_names:form.responses[ev.id]?.names||''}))
-    if(answers.some(a=>a.attendance==='No response')){setRsvpStatus('Please choose attending or not attending for each function in your invitation.');return}
-    if(!supabase){setRsvpStatus('RSVP is in preview mode. The organiser needs to connect Supabase before responses can be securely submitted.');return}
-    setRsvpBusy(true)
-    const {error}=await supabase.from('wedding_rsvps').insert([{guest_name:form.name.trim(),phone:form.phone.trim()||null,message:form.message.trim()||null,invitation_type:inviteType,responses:answers}])
-    setRsvpBusy(false)
-    if(error){setRsvpStatus('We could not submit your RSVP right now. Please try again in a moment.');return}
-    setRsvpStatus('Thank you! Your response has been received. We look forward to celebrating with you.');
-    setForm({name:'',phone:'',message:'',responses:{}})
+  useEffect(()=>{
+    const nextChapter = story[storyIndex + 1]
+    if (nextChapter?.image) { const preload = new Image(); preload.src = nextChapter.image }
+  },[storyIndex])
+  useEffect(()=>{
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  },[])
+  useEffect(()=>{
+    if (typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const targets = document.querySelectorAll('.section-heading, .story-layout, .announcement-inner, .event-card, .map-card, .rsvp-intro, .rsvp-form')
+    document.body.classList.add('reveal-ready')
+    targets.forEach(el => el.classList.add('reveal'))
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.08, rootMargin: '0px 0px -28px 0px' })
+    targets.forEach(el => observer.observe(el))
+    return () => {
+      observer.disconnect()
+      document.body.classList.remove('reveal-ready')
+    }
+  },[])
+  const handleStoryTouchStart = e => { touchStartXRef.current = e.touches[0]?.clientX ?? null }
+  const handleStoryTouchEnd = e => {
+    if (touchStartXRef.current === null) return
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current
+    const delta = endX - touchStartXRef.current
+    touchStartXRef.current = null
+    if (Math.abs(delta) < 42) return
+    if (delta < 0) setStoryIndex(i => Math.min(story.length - 1, i + 1))
+    else setStoryIndex(i => Math.max(0, i - 1))
   }
-  const galleries=[{label:'A little forever',tone:'rose',symbol:'♡'},{label:'The engagement',tone:'gold',symbol:'✦'},{label:'Our favourite moments',tone:'blush',symbol:'❋'},{label:'The beginning of always',tone:'wine',symbol:'∞'}]
-  const nav=[['story','Our story'],['events','Celebrations'],['venue','The venues'],['gallery','Memories'],['rsvp','RSVP']]
+  const handleStoryKeyDown = e => {
+    if (e.key === 'ArrowRight') setStoryIndex(i => Math.min(story.length - 1, i + 1))
+    if (e.key === 'ArrowLeft') setStoryIndex(i => Math.max(0, i - 1))
+  }
+  const scrollTo = id => { document.getElementById(id)?.scrollIntoView({behavior:'smooth'});setMenuOpen(false) }
+  const toggleFunction = title => {
+    setForm(prev => {
+      const exists = prev.selectedFunctions.includes(title)
+      const next = exists
+        ? prev.selectedFunctions.filter(t => t !== title)
+        : [...prev.selectedFunctions, title]
+      return { ...prev, selectedFunctions: next, unableToAttend: false }
+    })
+  }
+  const toggleUnableToAttend = () => {
+    setForm(prev => ({
+      ...prev,
+      unableToAttend: !prev.unableToAttend,
+      selectedFunctions: !prev.unableToAttend ? [] : prev.selectedFunctions,
+    }))
+  }
+  async function submitRsvp(e){
+    e.preventDefault()
+    setRsvpStatus('')
+    setRsvpTone('')
+
+    const cleanName = form.name.trim()
+    const phoneDigits = normalizePhoneDigits(form.phone)
+    const phoneKey = getPhoneKey(phoneDigits)
+
+    if (cleanName.length < 2) {
+      setRsvpTone('error')
+      setRsvpStatus('Please enter your full name so we know who is responding.')
+      return
+    }
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setRsvpTone('error')
+      setRsvpStatus('Please enter a valid 10-digit mobile number.')
+      return
+    }
+    if (!form.unableToAttend && form.selectedFunctions.length === 0) {
+      setRsvpTone('error')
+      setRsvpStatus('Please pick at least one function you will attend — or choose "Unable to attend".')
+      return
+    }
+
+    const guestCount = form.unableToAttend ? 0 : Math.min(20, Math.max(1, Number(form.guestCount) || 1))
+    const savedPhones = getSavedPhones()
+    if (savedPhones.includes(phoneKey)) {
+      setRsvpTone('error')
+      setRsvpStatus('It looks like an RSVP was already submitted from this device using this phone number. To update your details, please contact the family directly.')
+      return
+    }
+
+    if (!googleScriptUrl) {
+      setRsvpTone('error')
+      setRsvpStatus('RSVP is in preview mode. Please add VITE_GOOGLE_SCRIPT_URL (see google-apps-script/SETUP.md) to save responses to Google Sheets.')
+      return
+    }
+
+    setRsvpBusy(true)
+    try {
+      const payload = {
+        name: cleanName,
+        phone: phoneDigits,
+        guestCount,
+        attending: !form.unableToAttend,
+        functions: form.unableToAttend ? [] : form.selectedFunctions,
+        message: form.message.trim(),
+        inviteType,
+        website: form.website, // honeypot spam field
+      }
+      // Using text/plain avoids CORS preflight issues with Google Apps Script Web Apps.
+      const res = await fetch(googleScriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.ok) {
+        setRsvpTone('error')
+        setRsvpStatus(data.error || 'We could not submit your RSVP right now. Please try again in a moment.')
+        return
+      }
+      saveSubmittedPhone(phoneKey)
+      setRsvpTone('success')
+      setRsvpStatus('Thank you! Your RSVP has been saved.')
+      setRsvpReceipt({
+        name: cleanName,
+        phone: phoneDigits,
+        guestCount,
+        attending: !form.unableToAttend,
+        functions: form.unableToAttend ? ['Unable to attend'] : [...form.selectedFunctions],
+        message: form.message.trim(),
+      })
+      setForm({name:'',phone:'',guestCount:1,selectedFunctions:[],unableToAttend:false,message:'',website:''})
+    } catch {
+      setRsvpTone('error')
+      setRsvpStatus('Network issue while sending your RSVP. Please check your connection and try again.')
+    } finally {
+      setRsvpBusy(false)
+    }
+  }
+  const nav=[['story','Our story'],['events','Celebrations'],['venue','The venues'],['rsvp','RSVP']]
+  const day1Events = sectionEvents.filter(e=>e.id==='abhishek-grahsatak'||e.id==='reception')
+  const day2Events = sectionEvents.filter(e=>e.id==='anjali-grahsatak'||e.id==='marriage')
+  const activeDayLabels = dayLabels[inviteType]
   return <>
     <div className={`intro-screen ${introDone?'intro-hidden':''}`}><Palace/><Petals/><div className="intro-vignette"/><div className="intro-copy"><div className="eyebrow"><span/> A LOVE STORY IN SEVEN CHAPTERS <span/></div><p className="intro-line">Some stories begin with a hello.<br/><em>Ours took a little longer...</em></p><div className="intro-names">ABHISHEK <i>&</i><br/>ANJALI</div><div className="intro-subtitle">FROM A FRIEND REQUEST TO FOREVER</div><button className="begin-btn" onClick={()=>setIntroDone(true)}>Begin our story <ArrowRight size={16}/></button><button className="skip-btn" onClick={()=>{setIntroDone(true);setTimeout(()=>scrollTo('invitation'),80)}}>Skip intro <ArrowDown size={13}/></button></div><div className="intro-bottom">26 — 27 FEBRUARY 2027 <span>✦</span> SURAT, INDIA</div></div>
-    <header className="site-header"><a className="brand" href="#top" onClick={e=>{e.preventDefault();scrollTo('top')}}><span>A <i>&</i> A</span><small>26 · 27 FEB 2027</small></a><nav className={menuOpen?'nav-open':''}>{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={e=>{e.preventDefault();scrollTo(id)}}>{label}</a>)}</nav><div className="header-actions"><button className="music-toggle" onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Turn music off':'Turn music on'}>{musicOn?<Volume2 size={16}/>:<VolumeX size={16}/>}<span>{musicOn?'Music on':'Music off'}</span></button><button className="menu-toggle" onClick={()=>setMenuOpen(v=>!v)} aria-label="Toggle menu">{menuOpen?<X/>:<Menu/>}</button></div></header>
+    <header className={`site-header ${scrolled?'is-scrolled':''}`}><a className="brand" href="#top" onClick={e=>{e.preventDefault();scrollTo('top')}}><span>A <i>&</i> A</span><small>26 · 27 FEB 2027</small></a><nav className={menuOpen?'nav-open':''}>{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={e=>{e.preventDefault();scrollTo(id)}}>{label}</a>)}</nav><div className="header-actions"><button className={`music-toggle ${musicOn?'is-playing':''}`} onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Turn music off':'Turn music on'}>{musicOn?<Volume2 size={16}/>:<VolumeX size={16}/>}<span>{musicOn?'Music on':'Music off'}</span></button><button className="menu-toggle" onClick={()=>setMenuOpen(v=>!v)} aria-label="Toggle menu">{menuOpen?<X/>:<Menu/>}</button></div></header>
     <main id="top">
-      <section className="hero" id="invitation"><div className="hero-pattern"/><div className="hero-copy"><div className="eyebrow"><span/> THE NEXT CHAPTER BEGINS <span/></div><p className="hero-kicker">A little hesitation. A birthday wish. A lifetime together.</p><h1>Abhishek <i>&</i><br/>Anjali</h1><p className="hero-title">FROM A FRIEND REQUEST TO FOREVER</p><div className="hero-rule"><span>✦</span></div><p className="hero-invite">With the blessings of our families,<br/>we invite you to celebrate our wedding.</p><div className="hero-date">26 <small>&</small> 27 <em>February</em> 2027</div><p className="hero-place">SURAT · GUJARAT</p><button className="discover-btn" onClick={()=>scrollTo('story')}>Discover our story <ArrowDown size={15}/></button></div><div className="hero-side-note">TWO HEARTS · ONE DESTINATION</div><div className="hero-bottom-flower">✿</div></section>
-      <section className="story-section section-pad" id="story"><div className="section-heading"><span className="eyebrow">A STORY WORTH THE WAIT</span><h2>It started with a <i>friend request.</i></h2><p>Seven little chapters. One very big yes.</p></div><div className="story-layout"><div className="story-progress"><span>THE STORY</span><div className="progress-track"><i style={{height:`${(storyIndex+1)/story.length*100}%`}}/></div><strong>0{storyIndex+1}</strong><small>OF 07</small></div><div className="story-card" key={storyIndex}><div className="story-card-top"><span>{story[storyIndex].year}</span><span>CHAPTER {story[storyIndex].n}</span></div><div className="story-content"><div className="story-copy"><p className="story-place">{story[storyIndex].place}</p><h3>{story[storyIndex].title}</h3><p>{story[storyIndex].text}</p><div className="story-caption"><Sparkles size={14}/>{story[storyIndex].caption}</div></div><StoryVisual type={story[storyIndex].visual}/></div><div className="story-controls"><button onClick={()=>setStoryIndex(i=>Math.max(0,i-1))} disabled={storyIndex===0} aria-label="Previous chapter"><ArrowLeft/></button><div className="story-dots">{story.map((s,i)=><button key={s.n} className={i===storyIndex?'active':''} onClick={()=>setStoryIndex(i)} aria-label={`Go to chapter ${i+1}`}/>)}</div><button onClick={()=>setStoryIndex(i=>Math.min(story.length-1,i+1))} disabled={storyIndex===story.length-1} aria-label="Next chapter"><ArrowRight/></button></div></div></div><div className="story-endline">And that, dear friends, is how a simple request became <i>forever.</i></div></section>
+      <section className="hero" id="invitation"><div className="hero-pattern"/><div className="hero-copy"><div className="eyebrow"><span/> THE NEXT CHAPTER BEGINS <span/></div><p className="hero-kicker">A little hesitation. A birthday wish. A lifetime together.</p><h1>Abhishek <i>&</i><br/>Anjali</h1><p className="hero-title">FROM A FRIEND REQUEST TO FOREVER</p><div className="hero-rule"><span>✦</span></div><p className="hero-invite">With the blessings of our families,<br/>we invite you to celebrate our wedding.</p><div className="hero-date">26 <small>&</small> 27 <em>February</em> 2027</div><p className="hero-place">SURAT · GUJARAT</p><div className="hero-countdown" aria-label="Countdown to the wedding">{remaining>0?<div className="hero-countdown-grid">{Object.entries(countdown).map(([label,value])=><div className="hero-count-unit" key={label}><strong>{String(value).padStart(2,'0')}</strong><span>{label}</span></div>)}</div>:<p className="countdown-celebrating">Happily celebrating forever ♡</p>}<span className="hero-countdown-note">Until forever begins · 27 Feb 2027, 7:00 PM IST</span></div><button className="discover-btn" onClick={()=>scrollTo('story')}>Discover our story <ArrowDown size={15}/></button></div><div className="hero-side-note">TWO HEARTS · ONE DESTINATION</div><div className="hero-bottom-flower">✿</div></section>
+      <section className="story-section section-pad" id="story"><div className="section-heading"><span className="eyebrow">A STORY WORTH THE WAIT</span><h2>It started with a <i>friend request.</i></h2><p>Seven little chapters. One very big yes.</p></div><div className="story-layout" tabIndex={0} onKeyDown={handleStoryKeyDown}><div className="story-progress"><span>THE STORY</span><div className="progress-track"><i style={{'--story-progress':`${(storyIndex+1)/story.length*100}%`,height:`${(storyIndex+1)/story.length*100}%`}}/></div><strong>0{storyIndex+1}</strong><small>OF 07</small></div><div className="story-card" key={storyIndex} onTouchStart={handleStoryTouchStart} onTouchEnd={handleStoryTouchEnd}><div className="story-card-top"><span>{story[storyIndex].year}</span><span>CHAPTER {story[storyIndex].n}</span></div><div className="story-content"><div className="story-copy"><p className="story-place">{story[storyIndex].place}</p><h3>{story[storyIndex].title}</h3><p>{story[storyIndex].text}</p><div className="story-caption"><Sparkles size={14}/>{story[storyIndex].caption}</div></div><StoryVisual chapter={story[storyIndex]}/></div><div className="story-controls"><button onClick={()=>setStoryIndex(i=>Math.max(0,i-1))} disabled={storyIndex===0} aria-label="Previous chapter"><ArrowLeft/></button><div className="story-dots">{story.map((s,i)=><button key={s.n} className={i===storyIndex?'active':''} onClick={()=>setStoryIndex(i)} aria-label={`Go to chapter ${i+1}`}/>)}</div><button onClick={()=>setStoryIndex(i=>Math.min(story.length-1,i+1))} disabled={storyIndex===story.length-1} aria-label="Next chapter"><ArrowRight/></button></div><p className="story-swipe-hint">Swipe to read our story</p></div></div><div className="story-endline">And that, dear friends, is how a simple request became <i>forever.</i></div></section>
       <section className="announcement"><div className="announcement-inner"><span className="eyebrow">THE INVITATION</span><div className="ornament">✦　❋　✦</div><h2>Two journeys.<br/><i>One beautiful destination.</i></h2><p>And now, our next chapter begins.<br/>We'd be delighted to have you celebrate it with us!</p><div className="announcement-sign">Abhishek <i>&</i> Anjali</div><span className="announcement-date">26 — 27 FEBRUARY 2027 · SURAT</span></div></section>
-      <section className="events-section section-pad" id="events"><div className="section-heading"><span className="eyebrow">SAVE THESE MOMENTS</span><h2>Two days. A lifetime <i>of memories.</i></h2><p>{invite.label} · All timings are Indian Standard Time (IST)</p></div><div className="day-divider"><span>26 FEBRUARY 2027</span><i/><span>ABHISHEK'S DAY</span></div><div className="event-grid">{sectionEvents.filter(e=>e.id==='abhishek-grahsatak'||e.id==='reception').map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)}/>)}</div><div className="day-divider second"><span>27 FEBRUARY 2027</span><i/><span>ANJALI'S DAY</span></div><div className="event-grid">{sectionEvents.filter(e=>e.id==='anjali-grahsatak'||e.id==='marriage').map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)}/>)}</div><p className="event-note"><Flower2 size={16}/> We can't wait to celebrate these special moments with you.</p></section>
-      <section className="countdown-section"><div className="countdown-flower">✿</div><span className="eyebrow">THE BIG DAY IS APPROACHING</span><h2>Until <i>forever</i> begins...</h2><div className="countdown-grid">{Object.entries(countdown).map(([label,value])=><div className="count-unit" key={label}><strong>{String(value).padStart(2,'0')}</strong><span>{label}</span></div>)}</div><p>27 February 2027 · 7:00 PM IST</p></section>
-      <section className="venue-section section-pad" id="venue"><div className="section-heading"><span className="eyebrow">FIND YOUR WAY TO US</span><h2>Two venues. <i>One celebration.</i></h2><p>We look forward to welcoming you.</p></div><div className="venue-grid"><article className="venue-card"><div className="venue-art venue-art-one"><span>✦</span><div className="venue-arch"/><small>JHINIBA FARM</small></div><div className="venue-info"><span className="eyebrow">26 FEBRUARY 2027</span><h3>Jhiniba Farm</h3><p>Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India.</p><a href={events[0].map} target="_blank" rel="noreferrer" className="venue-link">Open in Google Maps <ArrowRight size={15}/></a></div></article><article className="venue-card"><div className="venue-art venue-art-two"><span>✧</span><div className="venue-arch"/><small>FAROHAR PARTY B PLOT</small></div><div className="venue-info"><span className="eyebrow">27 FEBRUARY 2027</span><h3>Farohar Party B Plot</h3><p>Opposite Pal RTO, Adajan, Surat, Gujarat, India.</p><a href={events[2].map} target="_blank" rel="noreferrer" className="venue-link">Open in Google Maps <ArrowRight size={15}/></a></div></article></div></section>
-      <section className="rsvp-section section-pad" id="rsvp"><div className="rsvp-intro"><span className="eyebrow">KINDLY REPLY</span><h2>Will you join us<br/>for <i>the celebrations?</i></h2><p>Your presence will make our moments even more special. Please let us know which celebrations you can attend.</p><div className="rsvp-seal">WITH LOVE <Heart size={18} fill="currentColor"/> A & A</div></div><form className="rsvp-form" onSubmit={submitRsvp}><div className="form-heading"><span>YOUR RSVP</span><small>{invite.label}</small></div><label className="field-label">Your name <b>*</b><input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="Enter your full name" required maxLength={100}/></label><label className="field-label">Mobile number <small>(optional)</small><input value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} placeholder="For any event-day updates" inputMode="tel" maxLength={20}/></label><div className="function-choices"><p className="field-label">Please respond for each function <b>*</b></p>{visibleEvents.map(ev=><div className="function-choice" key={ev.id}><div className="function-choice-title"><span>{ev.title}</span><small>{ev.date} · {ev.time}</small></div><div className="attendance-options"><label><input type="radio" name={`${ev.id}-attendance`} checked={form.responses[ev.id]?.attendance==='Attending'} onChange={()=>setResponse(ev.id,'attendance','Attending')}/> <span>Attending</span></label><label><input type="radio" name={`${ev.id}-attendance`} checked={form.responses[ev.id]?.attendance==='Not attending'} onChange={()=>setResponse(ev.id,'attendance','Not attending')}/> <span>Not attending</span></label></div>{form.responses[ev.id]?.attendance==='Attending'&&<div className="guest-fields"><label>Number of attendees<select value={form.responses[ev.id]?.attendees||1} onChange={e=>setResponse(ev.id,'attendees',e.target.value)}>{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n} value={n}>{n}</option>)}</select></label><label>Accompanying names <small>(if applicable)</small><input value={form.responses[ev.id]?.names||''} onChange={e=>setResponse(ev.id,'names',e.target.value)} placeholder="Names of other attendees" maxLength={250}/></label></div>}</div>)}</div><label className="field-label">A note for us <small>(optional)</small><textarea value={form.message} onChange={e=>setForm(p=>({...p,message:e.target.value}))} placeholder="Leave us a little message..." rows="3" maxLength={500}/></label><button className="submit-rsvp" disabled={rsvpBusy}>{rsvpBusy?'Sending your response...':'Send our RSVP'} <Send size={16}/></button>{rsvpStatus&&<p className={`rsvp-feedback ${rsvpStatus.startsWith('Thank')?'success':''}`} role="status">{rsvpStatus}</p>}<p className="privacy-note">Your response is shared privately with the wedding organisers.</p></form></section>
+      <section className="events-section section-pad" id="events"><div className="section-heading"><span className="eyebrow">SAVE THESE MOMENTS</span><h2>Two days. A lifetime <i>of memories.</i></h2><p>{invite.label} · All timings are Indian Standard Time (IST)</p></div><div className="day-divider"><span>26 FEBRUARY 2027</span><i/><span>{activeDayLabels.day1}</span></div><div className={`event-grid ${day1Events.length===1?'single-card':''}`}>{day1Events.map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)}/>)}</div><div className="day-divider second"><span>27 FEBRUARY 2027</span><i/><span>{activeDayLabels.day2}</span></div><div className={`event-grid ${day2Events.length===1?'single-card':''}`}>{day2Events.map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)}/>)}</div><p className="event-note"><Flower2 size={16}/> We can't wait to celebrate these special moments with you.</p></section>
+      <section className="venue-section section-pad" id="venue">
+        <div className="section-heading">
+          <span className="eyebrow">FIND YOUR WAY TO US</span>
+          <h2>Two venues. <i>One celebration.</i></h2>
+          <p>Tap any map to zoom in, or open directly in Google Maps for live turn-by-turn directions.</p>
+        </div>
+        <div className="maps-grid">
+          {venues.map(v => {
+            const venueEvents = visibleEvents.filter(e => v.eventIds.includes(e.id))
+            return (
+              <article className="map-card" key={v.id}>
+                <div className="map-card-head">
+                  <div>
+                    <span className="map-day-badge">{v.dateLabel}</span>
+                    <h3>{v.name}</h3>
+                  </div>
+                  <span className="map-landmark">{v.landmark}</span>
+                </div>
+                <div className="map-card-events">
+                  {venueEvents.map(ev => (
+                    <span className="venue-event-pill" key={ev.id}>{ev.title} · {ev.time} IST</span>
+                  ))}
+                </div>
+                <div className="map-frame-wrap">
+                  <iframe
+                    src={v.embedUrl}
+                    title={`Google Maps preview for ${v.name}, Surat`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="map-card-foot">
+                  <p><MapPin size={15}/><span>{v.address}</span></p>
+                  <a href={v.mapUrl} target="_blank" rel="noreferrer" className="map-open-btn">
+                    <MapPin size={14}/> Get Directions in Google Maps <ArrowRight size={14}/>
+                  </a>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+      <section className="rsvp-section section-pad" id="rsvp">
+        <div className="rsvp-intro">
+          <span className="eyebrow">KINDLY REPLY</span>
+          <h2>Will you join us<br/>for <i>the celebrations?</i></h2>
+          <p>Your presence will make our moments even more special. Pick the functions you can attend and tell us how many guests are joining.</p>
+          <div className="rsvp-seal">WITH LOVE <Heart size={18} fill="currentColor"/> A & A</div>
+        </div>
+        {rsvpReceipt ? (
+          <div className="rsvp-form rsvp-receipt" role="status">
+            <div className="receipt-icon"><Check size={24}/></div>
+            <h3>Thank you, <i>{rsvpReceipt.name}!</i></h3>
+            <p className="receipt-sub">
+              {rsvpReceipt.attending
+                ? 'Your RSVP has been recorded. We cannot wait to celebrate with you!'
+                : 'Thank you for letting us know. We will miss you and truly cherish your blessings.'}
+            </p>
+            <div className="receipt-summary">
+              <div><span>Name</span><strong>{rsvpReceipt.name}</strong></div>
+              <div><span>Phone</span><strong>{rsvpReceipt.phone}</strong></div>
+              <div><span>Guest Count</span><strong>{rsvpReceipt.guestCount}</strong></div>
+              <div><span>Functions</span><strong>{rsvpReceipt.functions.join(', ')}</strong></div>
+              {rsvpReceipt.message && <div><span>Message</span><strong>{rsvpReceipt.message}</strong></div>}
+            </div>
+            <button type="button" className="submit-rsvp" onClick={() => { setRsvpReceipt(null); setRsvpStatus(''); setRsvpTone('') }}>
+              Submit another response
+            </button>
+          </div>
+        ) : (
+          <form className="rsvp-form" onSubmit={submitRsvp} noValidate>
+            <div className="form-heading">
+              <span>YOUR RSVP</span>
+              <small>{invite.label}</small>
+            </div>
+            {/* Honeypot anti-spam field — hidden from real guests */}
+            <div className="rsvp-hp" aria-hidden="true">
+              <label>Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={e=>setForm(p=>({...p,website:e.target.value}))}/></label>
+            </div>
+            <label className="field-label">
+              Name <b>*</b>
+              <input value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))} placeholder="Enter your full name" required maxLength={100} autoComplete="name"/>
+            </label>
+            <label className="field-label">
+              Phone <b>*</b>
+              <input value={form.phone} onChange={e=>setForm(p=>({...p,phone:e.target.value}))} placeholder="10-digit mobile number" inputMode="tel" required maxLength={16} autoComplete="tel"/>
+            </label>
+            <div className="function-choices">
+              <p className="field-label">Function Picker <b>*</b> <small>(select all you will attend)</small></p>
+              <div className="function-picker-grid">
+                {visibleEvents.map(ev => {
+                  const selected = form.selectedFunctions.includes(ev.title)
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`fn-pick-card ${selected ? 'is-selected' : ''}`}
+                      onClick={() => toggleFunction(ev.title)}
+                    >
+                      <span className="fn-pick-check">{selected ? <Check size={14}/> : null}</span>
+                      <span className="fn-pick-body">
+                        <strong>{ev.title}</strong>
+                        <small>{ev.day} · {ev.time} IST · {ev.venue}</small>
+                      </span>
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  aria-pressed={form.unableToAttend}
+                  className={`fn-pick-card fn-decline ${form.unableToAttend ? 'is-selected' : ''}`}
+                  onClick={toggleUnableToAttend}
+                >
+                  <span className="fn-pick-check">{form.unableToAttend ? <Check size={14}/> : null}</span>
+                  <span className="fn-pick-body">
+                    <strong>Unable to attend</strong>
+                    <small>Sending our warmest wishes & blessings</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+            {!form.unableToAttend && (
+              <div className="field-label guest-count-field">
+                <span>Guest Counts <b>*</b> <small>(including yourself)</small></span>
+                <div className="guest-stepper">
+                  <button
+                    type="button"
+                    aria-label="Decrease guest count"
+                    disabled={form.guestCount <= 1}
+                    onClick={() => setForm(p => ({ ...p, guestCount: Math.max(1, (Number(p.guestCount) || 1) - 1) }))}
+                  >−</button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={form.guestCount}
+                    onChange={e => setForm(p => ({ ...p, guestCount: e.target.value }))}
+                    aria-label="Number of guests"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Increase guest count"
+                    disabled={form.guestCount >= 20}
+                    onClick={() => setForm(p => ({ ...p, guestCount: Math.min(20, (Number(p.guestCount) || 1) + 1) }))}
+                  >+</button>
+                </div>
+              </div>
+            )}
+            <label className="field-label">
+              Message <small>(optional)</small>
+              <textarea value={form.message} onChange={e=>setForm(p=>({...p,message:e.target.value}))} placeholder="Leave us a little wish or note..." rows="3" maxLength={500}/>
+            </label>
+            <button className="submit-rsvp" disabled={rsvpBusy}>
+              {rsvpBusy ? 'Saving your RSVP...' : 'Submit RSVP'} <Send size={16}/>
+            </button>
+            {rsvpStatus && (
+              <p className={`rsvp-feedback ${rsvpTone === 'success' ? 'success' : ''}`} role="status">
+                {rsvpStatus}
+              </p>
+            )}
+            <p className="privacy-note">
+              Saved securely to our wedding guest sheet and shared privately with the families.
+            </p>
+          </form>
+        )}
+      </section>
       <footer className="site-footer"><div className="footer-flower">❋</div><span className="eyebrow">THE BEGINNING OF ALWAYS</span><h2>We saved you <i>a place.</i></h2><p>With love, laughter and grateful hearts,<br/>we can't wait to celebrate with you.</p><div className="footer-names">Abhishek <i>&</i> Anjali</div><div className="footer-bottom"><span>26 — 27 FEBRUARY 2027 · SURAT</span><span>MADE WITH ♡</span></div></footer>
     </main>
-    <button className="floating-music" onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Mute music':'Play music'}>{musicOn?<Volume2 size={18}/>:<Music2 size={18}/>}</button>
-    {galleryIndex!==null&&<div className="lightbox" role="dialog" aria-modal="true" aria-label="Photo gallery preview" onClick={()=>setGalleryIndex(null)}><button className="lightbox-close" onClick={()=>setGalleryIndex(null)} aria-label="Close gallery"><X/></button><button className="lightbox-arrow left" onClick={e=>{e.stopPropagation();setGalleryIndex(i=>(i+galleries.length-1)%galleries.length)}} aria-label="Previous photo"><ArrowLeft/></button><div className={`lightbox-card ${galleries[galleryIndex].tone}`} onClick={e=>e.stopPropagation()}><span>{galleries[galleryIndex].symbol}</span><h3>{galleries[galleryIndex].label}</h3><p>Our photographs will be added here soon.</p></div><button className="lightbox-arrow right" onClick={e=>{e.stopPropagation();setGalleryIndex(i=>(i+1)%galleries.length)}} aria-label="Next photo"><ArrowRight/></button></div>}
+    <button className={`floating-music ${musicOn?'is-playing':''}`} onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Mute music':'Play music'}>{musicOn?<Volume2 size={18}/>:<Music2 size={18}/>}</button>
   </>
 }
 
