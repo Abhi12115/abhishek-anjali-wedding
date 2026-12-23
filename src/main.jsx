@@ -232,20 +232,63 @@ function Palace() {
   )
 }
 function Petals() { return <div className="petal-field" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{'--i':i,'--delay':`${(i%7)*-1.4}s`,'--left':`${(i*17)%100}%`}}/>)}</div> }
-function EventCard({ event, index, coupleLabel }) {
+function EventCard({ event, index, coupleLabel, showDayHeader, dayLabel }) {
+  const [dayNum, monthName, year] = event.date.split(' ')
+  const monthShort = monthName.slice(0, 3).toUpperCase()
   return (
-    <article className="event-card" style={{'--card-index': index}}>
-      <div className="event-topline"><span>{event.category}</span><span className="event-symbol">{event.icon}</span></div>
-      <div className="event-date">{event.day}</div>
-      <h3>{event.title}</h3>
-      <div className="event-detail"><CalendarDays size={16}/><span>{event.date}</span></div>
-      <div className="event-detail"><Clock3 size={16}/><span>{event.time} <small>IST</small></span></div>
-      <div className="event-venue"><MapPin size={17}/><div><strong>{event.venue}</strong><p>{event.address}</p></div></div>
-      <div className="event-actions">
-        <a href={event.map} target="_blank" rel="noopener noreferrer" className="text-link">Get directions <ArrowRight size={14}/></a>
-        <a href={getGoogleCalendarUrl(event, coupleLabel)} target="_blank" rel="noopener noreferrer" className="calendar-btn"><CalendarDays size={14}/> Google Calendar</a>
+    <div className="timeline-item" style={{ '--card-index': index }}>
+      <div className="timeline-node" aria-hidden="true">
+        <span className="timeline-diamond"><i>{event.icon}</i></span>
       </div>
-    </article>
+      <div className="timeline-content">
+        {showDayHeader && (
+          <div className="timeline-day-pill">
+            <span>{event.date.toUpperCase()}</span>
+            <i />
+            <em>{dayLabel}</em>
+          </div>
+        )}
+        <article className="wedding-pass">
+          <div className="pass-stub">
+            <div className="pass-arch-frame">
+              <span className="pass-ornament">{event.icon}</span>
+              <strong className="pass-day-num">{dayNum}</strong>
+              <span className="pass-month">{monthShort} {year}</span>
+              <span className="pass-time-chip">
+                <Clock3 size={12} /> {event.time} IST
+              </span>
+            </div>
+          </div>
+          <div className="pass-seam" aria-hidden="true">
+            <span className="seam-notch notch-a" />
+            <i />
+            <span className="seam-notch notch-b" />
+          </div>
+          <div className="pass-body">
+            <div className="pass-topline">
+              <span>{event.category}</span>
+              <span className="pass-badge">PASS 0{index + 1}</span>
+            </div>
+            <h3>{event.title}</h3>
+            <div className="pass-venue">
+              <MapPin size={17} className="pass-pin-icon" />
+              <div>
+                <strong>{event.venue}</strong>
+                <p>{event.address}</p>
+              </div>
+            </div>
+            <div className="pass-actions">
+              <a href={event.map} target="_blank" rel="noopener noreferrer" className="pass-dir-btn">
+                Get directions <ArrowRight size={14} />
+              </a>
+              <a href={getGoogleCalendarUrl(event, coupleLabel)} target="_blank" rel="noopener noreferrer" className="pass-cal-btn">
+                <CalendarDays size={14} /> Save to Google Calendar
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
   )
 }
 const story = [
@@ -282,6 +325,7 @@ function App() {
   const musicContextRef = useRef(null)
   const musicTimerRef = useRef(null)
   const touchStartXRef = useRef(null)
+  const timelineRef = useRef(null)
   const sectionEvents = useMemo(()=>visibleEvents,[inviteType])
   const weddingDate = new Date(invite.countdownTarget).getTime()
   const [now,setNow] = useState(Date.now())
@@ -335,7 +379,7 @@ function App() {
   useEffect(()=>{
     if (typeof IntersectionObserver === 'undefined') return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const targets = document.querySelectorAll('.section-heading, .story-layout, .announcement-inner, .event-card, .map-card, .rsvp-intro, .rsvp-form')
+    const targets = document.querySelectorAll('.section-heading, .story-layout, .announcement-inner, .timeline-item, .map-card, .rsvp-intro, .rsvp-form')
     document.body.classList.add('reveal-ready')
     targets.forEach(el => el.classList.add('reveal'))
     const observer = new IntersectionObserver((entries)=>{
@@ -352,6 +396,31 @@ function App() {
       document.body.classList.remove('reveal-ready')
     }
   },[])
+  useEffect(() => {
+    const el = timelineRef.current
+    if (!el) return
+    let rafId = null
+    const updateFill = () => {
+      rafId = null
+      const rect = el.getBoundingClientRect()
+      const viewport = window.innerHeight || 800
+      const start = viewport * 0.78
+      const raw = (start - rect.top) / Math.max(rect.height, 1)
+      const progress = Math.max(0, Math.min(1, raw))
+      el.style.setProperty('--timeline-fill', `${(progress * 100).toFixed(1)}%`)
+    }
+    const onScroll = () => {
+      if (rafId === null) rafId = window.requestAnimationFrame(updateFill)
+    }
+    updateFill()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
   const handleStoryTouchStart = e => { touchStartXRef.current = e.touches[0]?.clientX ?? null }
   const handleStoryTouchEnd = e => {
     if (touchStartXRef.current === null) return
@@ -481,7 +550,32 @@ function App() {
       <section className="hero" id="invitation"><div className="hero-pattern"/><div className="hero-copy"><div className="eyebrow"><span/> THE NEXT CHAPTER BEGINS <span/></div><p className="hero-kicker">A little hesitation. A birthday wish. A lifetime together.</p><h1>{invite.first} <i>&</i><br/>{invite.second}</h1><p className="hero-title">FROM A FRIEND REQUEST TO FOREVER</p><div className="hero-rule"><span>✦</span></div>{inviteeName&&<div className="hero-invitee-pill"><span>Dear</span> <strong>{inviteeName}</strong></div>}<p className="hero-invite">With the blessings of our families,<br/>we invite you to celebrate our wedding.</p><div className="hero-date">{invite.dateMode==='26'?<>26 <em>February</em> 2027</>:invite.dateMode==='27'?<>27 <em>February</em> 2027</>:<>26 <small>&</small> 27 <em>February</em> 2027</>}</div><p className="hero-place">SURAT · GUJARAT</p><div className="hero-countdown" aria-label="Countdown to the wedding">{remaining>0?<div className="hero-countdown-grid">{Object.entries(countdown).map(([label,value])=><div className="hero-count-unit" key={label}><strong>{String(value).padStart(2,'0')}</strong><span>{label}</span></div>)}</div>:<p className="countdown-celebrating">Happily celebrating forever ♡</p>}<span className="hero-countdown-note">{invite.countdownNote}</span></div><button className="discover-btn" onClick={()=>scrollTo('story')}>Discover our story <ArrowDown size={15}/></button></div><div className="hero-side-note">TWO HEARTS · ONE DESTINATION</div><div className="hero-bottom-flower">✿</div></section>
       <section className="story-section section-pad" id="story"><div className="section-heading"><span className="eyebrow">A STORY WORTH THE WAIT</span><h2>It started with a <i>friend request.</i></h2><p>Seven little chapters. One very big yes.</p></div><div className="story-layout" tabIndex={0} onKeyDown={handleStoryKeyDown}><div className="story-progress"><span>THE STORY</span><div className="progress-track"><i style={{'--story-progress':`${(storyIndex+1)/story.length*100}%`,height:`${(storyIndex+1)/story.length*100}%`}}/></div><strong>0{storyIndex+1}</strong><small>OF 07</small></div><div className="story-card" key={storyIndex} onTouchStart={handleStoryTouchStart} onTouchEnd={handleStoryTouchEnd}><div className="story-card-top"><span>{story[storyIndex].year}</span><span>CHAPTER {story[storyIndex].n}</span></div><div className="story-content"><div className="story-copy"><p className="story-place">{story[storyIndex].place}</p><h3>{story[storyIndex].title}</h3><p>{story[storyIndex].text}</p><div className="story-caption"><Sparkles size={14}/>{story[storyIndex].caption}</div></div><StoryVisual chapter={story[storyIndex]}/></div><div className="story-controls"><button onClick={()=>setStoryIndex(i=>Math.max(0,i-1))} disabled={storyIndex===0} aria-label="Previous chapter"><ArrowLeft/></button><div className="story-dots">{story.map((s,i)=><button key={s.n} className={i===storyIndex?'active':''} onClick={()=>setStoryIndex(i)} aria-label={`Go to chapter ${i+1}`}/>)}</div><button onClick={()=>setStoryIndex(i=>Math.min(story.length-1,i+1))} disabled={storyIndex===story.length-1} aria-label="Next chapter"><ArrowRight/></button></div><p className="story-swipe-hint">Swipe to read our story</p></div></div><div className="story-endline">And that, dear friends, is how a simple request became <i>forever.</i></div></section>
       <section className="announcement" id="the-invitation"><div className="announcement-inner"><span className="eyebrow">THE INVITATION</span><div className="ornament">✦　❋　✦</div><h2>Two journeys.<br/><i>One beautiful destination.</i></h2>{inviteeName?<p>Dear <strong>{inviteeName}</strong>, our next chapter begins.<br/>We'd be honoured to celebrate it with you!</p>:<p>And now, our next chapter begins.<br/>We'd be delighted to have you celebrate it with us!</p>}<div className="announcement-sign">{invite.first} <i>&</i> {invite.second}</div><span className="announcement-date">{invite.longDate} · SURAT</span></div></section>
-      <section className="events-section section-pad" id="events"><div className="section-heading"><span className="eyebrow">SAVE THESE MOMENTS</span><h2>{invite.eventsHeading} <i>of memories.</i></h2><p>{invite.label} · All timings are Indian Standard Time (IST)</p></div>{day1Events.length>0&&<><div className="day-divider"><span>26 FEBRUARY 2027</span><i/><span>{activeDayLabels.day1}</span></div><div className={`event-grid ${day1Events.length===1?'single-card':''}`}>{day1Events.map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)} coupleLabel={coupleLabel}/>)}</div></>}{day2Events.length>0&&<><div className={`day-divider ${day1Events.length>0?'second':''}`}><span>27 FEBRUARY 2027</span><i/><span>{activeDayLabels.day2}</span></div><div className={`event-grid ${day2Events.length===1?'single-card':''}`}>{day2Events.map(e=><EventCard key={e.id} event={e} index={events.indexOf(e)} coupleLabel={coupleLabel}/>)}</div></>}<p className="event-note"><Flower2 size={16}/> We can't wait to celebrate these special moments with you.</p></section>
+      <section className="events-section section-pad" id="events">
+        <div className="section-heading">
+          <span className="eyebrow">SAVE THESE MOMENTS</span>
+          <h2>{invite.eventsHeading} <i>of memories.</i></h2>
+          <p>{invite.label} · All timings are Indian Standard Time (IST)</p>
+        </div>
+        <div className={`royal-timeline ${sectionEvents.length === 1 ? 'single-item' : ''}`} ref={timelineRef}>
+          <div className="timeline-track" aria-hidden="true"><i /></div>
+          {sectionEvents.map((ev, idx) => {
+            const prev = sectionEvents[idx - 1]
+            const showDayHeader = !prev || prev.date !== ev.date
+            const label = ev.day === '26 FEB' ? activeDayLabels.day1 : activeDayLabels.day2
+            return (
+              <EventCard
+                key={ev.id}
+                event={ev}
+                index={idx}
+                coupleLabel={coupleLabel}
+                showDayHeader={showDayHeader}
+                dayLabel={label}
+              />
+            )
+          })}
+        </div>
+        <p className="event-note"><Flower2 size={16}/> We can't wait to celebrate these special moments with you.</p>
+      </section>
       <section className="venue-section section-pad" id="venue">
         <div className="section-heading">
           <span className="eyebrow">FIND YOUR WAY TO US</span>
