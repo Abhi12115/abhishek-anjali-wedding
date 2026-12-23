@@ -88,7 +88,16 @@ function doPost(e) {
     guestCount = Math.round(guestCount);
 
     const message = cleanText(data.message, 500);
-    const inviteType = ['full', 'abhishek', 'anjali'].indexOf(data.inviteType) >= 0
+    const ALLOWED_INVITES = [
+      'full',
+      'abhishek',
+      'abhishek-grahsatak-reception',
+      'abhishek-reception-marriage',
+      'abhishek-reception',
+      'anjali',
+      'anjali-marriage',
+    ];
+    const inviteType = ALLOWED_INVITES.indexOf(data.inviteType) >= 0
       ? data.inviteType
       : 'full';
 
