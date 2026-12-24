@@ -190,13 +190,88 @@ body.intro-finished:after {
   border-color: var(--gold);
 }
 
-.music-toggle.is-playing,
-.floating-music.is-playing {
+.music-toggle.is-playing {
   border-color: var(--gold);
   background: var(--wine);
-  color: var(--gold2);
-  box-shadow: 0 0 0 4px rgba(198, 154, 75, 0.22), 0 8px 22px rgba(75, 15, 34, 0.22);
-  animation: music-pulse 2.6s ease-in-out infinite;
+  color: #fff6e6;
+  box-shadow: 0 4px 14px rgba(75, 15, 34, 0.16);
+  animation: none;
+}
+
+/* Calm, jewel-like circular sound icon (zero text, universally understood!) */
+.intro-sound-btn {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  z-index: 6;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(235, 211, 159, 0.65);
+  background: rgba(38, 9, 19, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff5e3;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s var(--ease-cinematic);
+}
+
+.intro-sound-btn.is-playing {
+  background: rgba(75, 15, 34, 0.78);
+  border-color: rgba(235, 211, 159, 0.9);
+}
+
+.intro-sound-btn:hover,
+.site-header .music-toggle:hover {
+  transform: scale(1.06);
+}
+
+.intro-sound-btn:active,
+.site-header .music-toggle:active {
+  transform: scale(0.95);
+}
+
+/* Interactive speaker wave & mute-slash SVG animations */
+.sound-svg {
+  display: block;
+}
+
+.sound-wave {
+  transition: opacity 0.25s ease;
+}
+
+.sound-svg.is-off .sound-wave {
+  opacity: 0;
+  animation: none;
+}
+
+.sound-svg.is-on .wave-1 {
+  animation: sound-wave-fade 1.6s ease-in-out infinite;
+}
+
+.sound-svg.is-on .wave-2 {
+  animation: sound-wave-fade 1.6s ease-in-out 0.35s infinite;
+}
+
+@keyframes sound-wave-fade {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 1; }
+}
+
+.sound-slash {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  transition: stroke-dashoffset 0.28s var(--ease-cinematic), opacity 0.2s ease;
+  opacity: 0;
+}
+
+.sound-svg.is-off .sound-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
 }
 
 @keyframes music-pulse {
@@ -2104,11 +2179,41 @@ body {
   font-size: 11px;
 }
 
-.floating-music {
-  right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  width: 46px;
-  height: 46px;
+/* Compact, serene circular header sound toggle (zero text, no clutter!) */
+.site-header .music-toggle {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s var(--ease-cinematic);
+}
+
+@media (max-width: 650px) {
+  .site-header .music-toggle {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .intro-sound-btn {
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-svg.is-on .wave-1,
+  .sound-svg.is-on .wave-2 {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }
 
 /* Tablet polish (651px – 960px) */

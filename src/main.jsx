@@ -232,6 +232,16 @@ function Palace() {
   )
 }
 function Petals() { return <div className="petal-field" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{'--i':i,'--delay':`${(i%7)*-1.4}s`,'--left':`${(i*17)%100}%`}}/>)}</div> }
+function SoundIcon({ active }) {
+  return (
+    <svg className={`sound-svg ${active ? 'is-on' : 'is-off'}`} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 5 6.5 9H3.5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h3L11 19V5Z" />
+      <path className="sound-wave wave-1" d="M15 9.2a4 4 0 0 1 0 5.6" />
+      <path className="sound-wave wave-2" d="M18 6.4a8 8 0 0 1 0 11.2" />
+      <line className="sound-slash" x1="3.5" y1="3.5" x2="20.5" y2="20.5" />
+    </svg>
+  )
+}
 function EventCard({ event, index, coupleLabel, showDayHeader, dayLabel }) {
   const [dayNum, monthName, year] = event.date.split(' ')
   const monthShort = monthName.slice(0, 3).toUpperCase()
@@ -324,6 +334,11 @@ function App() {
   const [form,setForm] = useState({name:inviteeName,phone:'',guestCount:1,selectedFunctions:[],unableToAttend:false,message:'',website:''})
   const musicContextRef = useRef(null)
   const musicTimerRef = useRef(null)
+  const audioRef = useRef(null)
+  const audioFadeRef = useRef(null)
+  const hasMp3Ref = useRef(false)
+  const userMutedRef = useRef(false)
+  const musicPlayingRef = useRef(false)
   const touchStartXRef = useRef(null)
   const timelineRef = useRef(null)
   const sectionEvents = useMemo(()=>visibleEvents,[inviteType])
@@ -332,39 +347,392 @@ function App() {
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[])
   const remaining = Math.max(0,weddingDate-now)
   const countdown = {days:Math.floor(remaining/86400000),hours:Math.floor(remaining%86400000/3600000),minutes:Math.floor(remaining%3600000/60000),seconds:Math.floor(remaining%60000/1000)}
-  useEffect(()=>{
-    if(!musicOn){
-      if(musicTimerRef.current) clearInterval(musicTimerRef.current)
-      musicTimerRef.current = null
-      if(musicContextRef.current) musicContextRef.current.suspend().catch(()=>{})
-      return
+  const stopMusic = () => {
+    musicPlayingRef.current = false
+    if (audioFadeRef.current) { clearInterval(audioFadeRef.current); audioFadeRef.current = null }
+    if (musicTimerRef.current) { clearTimeout(musicTimerRef.current); musicTimerRef.current = null }
+    if (audioRef.current) {
+      audioRef.current.pause()
     }
+    if (musicContextRef.current) {
+      const ctx = musicContextRef.current
+      musicContextRef.current = null
+      ctx.close().catch(() => {})
+    }
+  }
+  const startSynthMusic = () => {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext
-    if(!AudioContextClass) { setMusicOn(false); return }
+    if (!AudioContextClass) { setMusicOn(false); return }
     const ctx = new AudioContextClass()
     musicContextRef.current = ctx
-    const master = ctx.createGain(); master.gain.value = 0.045; master.connect(ctx.destination)
-    const notes = [261.63,329.63,392.00,440.00,392.00,329.63,293.66,349.23,440.00,523.25,440.00,349.23]
-    let step = 0
-    const playNote = () => {
-      const nowTime = ctx.currentTime
-      const freq = notes[step % notes.length]
-      const osc = ctx.createOscillator(); const gain = ctx.createGain()
-      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, nowTime)
-      gain.gain.setValueAtTime(0.0001, nowTime)
-      gain.gain.exponentialRampToValueAtTime(0.32, nowTime + 0.08)
-      gain.gain.exponentialRampToValueAtTime(0.0001, nowTime + 1.45)
-      osc.connect(gain); gain.connect(master); osc.start(nowTime); osc.stop(nowTime + 1.5)
-      if(step % 3 === 0){
-        const drone = ctx.createOscillator(); const dg = ctx.createGain()
-        drone.type='triangle'; drone.frequency.value=freq/2; dg.gain.setValueAtTime(0.0001,nowTime); dg.gain.exponentialRampToValueAtTime(0.055,nowTime+.2); dg.gain.exponentialRampToValueAtTime(.0001,nowTime+2.8); drone.connect(dg); dg.connect(master); drone.start(nowTime); drone.stop(nowTime+2.9)
+
+    // Epic theatrical mastering chain: wide glue + gentle ceiling limiter.
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -14
+    limiter.knee.value = 18
+    limiter.ratio.value = 4
+    limiter.connect(ctx.destination)
+
+    const master = ctx.createGain()
+    master.gain.setValueAtTime(0.001, ctx.currentTime)
+    master.gain.exponentialRampToValueAtTime(0.6, ctx.currentTime + 2.0)
+    master.connect(limiter)
+
+    // Monumental 4.6-second sacred temple / cinema-hall stereo reverb.
+    const reverbLen = Math.floor(ctx.sampleRate * 4.6)
+    const impulse = ctx.createBuffer(2, reverbLen, ctx.sampleRate)
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch)
+      for (let i = 0; i < reverbLen; i++) {
+        const t = i / reverbLen
+        const swell = Math.pow(1 - t, 2.35) * (0.88 + 0.12 * Math.cos(i * 0.0012 + ch))
+        data[i] = (Math.random() * 2 - 1) * swell
       }
-      step++
     }
-    ctx.resume().then(playNote).catch(()=>setMusicOn(false))
-    musicTimerRef.current = setInterval(playNote, 1550)
-    return ()=>{ if(musicTimerRef.current) clearInterval(musicTimerRef.current); ctx.close().catch(()=>{}); musicContextRef.current=null }
-  },[musicOn])
+    const reverb = ctx.createConvolver()
+    reverb.buffer = impulse
+
+    const wetGain = ctx.createGain()
+    wetGain.gain.value = 0.58
+    const dryGain = ctx.createGain()
+    dryGain.gain.value = 0.66
+    dryGain.connect(master)
+    reverb.connect(wetGain)
+    wetGain.connect(master)
+
+    // Deep pitch center: Sa = D (epic sacred cinema D / D-Mixolydian-Khamaj!)
+    const D1 = 36.71, A1 = 55.00, D2 = 73.42, G2 = 98.00, A2 = 110.00, B2 = 123.47, C3 = 130.81
+    const D3 = 146.83, E3 = 164.81, Fs3 = 185.00, G3 = 196.00, A3 = 220.00, B3 = 246.94, C4 = 261.63
+    const D4 = 293.66, E4 = 329.63, Fs4 = 369.99, G4 = 392.00, A4 = 440.00, B4 = 493.88, D5 = 587.33
+
+    // 1. SACRED SUB / FRENCH HORN DRONE (monumental warm foundation!)
+    const playEpicBrassBed = (freqs, startTime, duration, peak = 0.11) => {
+      const bus = ctx.createGain()
+      const lp = ctx.createBiquadFilter()
+      lp.type = 'lowpass'
+      lp.frequency.setValueAtTime(190, startTime)
+      lp.frequency.linearRampToValueAtTime(760, startTime + duration * 0.5)
+      lp.frequency.linearRampToValueAtTime(240, startTime + duration)
+      lp.Q.value = 1.2
+
+      freqs.forEach((f, idx) => {
+        [-5, 5].forEach(det => {
+          const osc = ctx.createOscillator()
+          const og = ctx.createGain()
+          osc.type = 'sawtooth'
+          osc.frequency.value = f
+          osc.detune.value = det
+          og.gain.value = idx === 0 ? 0.52 : 0.34
+          osc.connect(og)
+          og.connect(lp)
+          osc.start(startTime)
+          osc.stop(startTime + duration + 0.25)
+        })
+      })
+
+      bus.gain.setValueAtTime(0.0001, startTime)
+      bus.gain.linearRampToValueAtTime(peak, startTime + duration * 0.35)
+      bus.gain.setValueAtTime(peak * 0.88, startTime + duration * 0.72)
+      bus.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.15)
+      lp.connect(bus)
+      bus.connect(dryGain)
+      bus.connect(reverb)
+    }
+
+    // 2. DIVINE CHOIR PAD ("Aaaah / Ooooh" triple-formant vocal wash!)
+    const playSacredChoir = (freqs, startTime, duration, peak = 0.085) => {
+      const bus = ctx.createGain()
+      // Vowel formant filters ("Ah" / warm choral resonance)
+      const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 590; f1.Q.value = 2.6
+      const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1080; f2.Q.value = 3.2
+      const f3 = ctx.createBiquadFilter(); f3.type = 'bandpass'; f3.frequency.value = 2450; f3.Q.value = 4.0
+      const g1 = ctx.createGain(); g1.gain.value = 0.7
+      const g2 = ctx.createGain(); g2.gain.value = 0.45
+      const g3 = ctx.createGain(); g3.gain.value = 0.18
+      f1.connect(g1); g1.connect(bus)
+      f2.connect(g2); g2.connect(bus)
+      f3.connect(g3); g3.connect(bus)
+
+      freqs.forEach(f => {
+        [-8, 0, 8].forEach(det => {
+          const osc = ctx.createOscillator()
+          const og = ctx.createGain()
+          osc.type = 'sawtooth'
+          osc.frequency.value = f
+          osc.detune.value = det
+          og.gain.value = 0.22
+          osc.connect(og)
+          og.connect(f1); og.connect(f2); og.connect(f3)
+          osc.start(startTime)
+          osc.stop(startTime + duration + 0.3)
+        })
+      })
+
+      bus.gain.setValueAtTime(0.0001, startTime)
+      bus.gain.linearRampToValueAtTime(peak, startTime + duration * 0.38)
+      bus.gain.setValueAtTime(peak * 0.9, startTime + duration * 0.74)
+      bus.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.2)
+      bus.connect(reverb)
+      bus.connect(dryGain)
+    }
+
+    // 3. HEROIC SOARING SHANKH-HORN / FRENCH HORN LEAD (grand regal Indian epic phrasing!)
+    const playHeroHorn = (freq, startTime, duration, prevFreq = null, peak = 0.22) => {
+      const o1 = ctx.createOscillator()
+      const o2 = ctx.createOscillator()
+      o1.type = 'sawtooth'
+      o2.type = 'triangle'
+      o2.detune.value = 4
+
+      const startF = prevFreq && prevFreq !== freq ? prevFreq : freq * 0.98
+      const glide = prevFreq && prevFreq !== freq ? Math.min(0.28, duration * 0.25) : 0.12
+      o1.frequency.setValueAtTime(startF, startTime)
+      o1.frequency.exponentialRampToValueAtTime(freq, startTime + glide)
+      o2.frequency.setValueAtTime(startF, startTime)
+      o2.frequency.exponentialRampToValueAtTime(freq, startTime + glide)
+
+      // Slow noble vibrato
+      const vib = ctx.createOscillator()
+      const vg = ctx.createGain()
+      vib.frequency.value = 4.4
+      vg.gain.setValueAtTime(0, startTime)
+      vg.gain.linearRampToValueAtTime(freq * 0.0085, startTime + Math.min(0.7, duration * 0.45))
+      vib.connect(vg)
+      vg.connect(o1.frequency); vg.connect(o2.frequency)
+
+      const hornLP = ctx.createBiquadFilter()
+      hornLP.type = 'lowpass'
+      hornLP.frequency.setValueAtTime(480, startTime)
+      hornLP.frequency.linearRampToValueAtTime(1750, startTime + Math.min(0.7, duration * 0.35))
+      hornLP.frequency.exponentialRampToValueAtTime(680, startTime + duration)
+      hornLP.Q.value = 1.1
+
+      const env = ctx.createGain()
+      env.gain.setValueAtTime(0.0001, startTime)
+      env.gain.linearRampToValueAtTime(peak, startTime + Math.min(0.32, duration * 0.22))
+      env.gain.setValueAtTime(peak * 0.88, startTime + duration * 0.72)
+      env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.1)
+
+      o1.connect(hornLP); o2.connect(hornLP)
+      hornLP.connect(env)
+      env.connect(dryGain)
+      env.connect(reverb)
+
+      o1.start(startTime); o2.start(startTime); vib.start(startTime)
+      const end = startTime + duration + 0.18
+      o1.stop(end); o2.stop(end); vib.stop(end)
+    }
+
+    // 4. CEREMONIAL NAGADA / ORCHESTRAL TAIKO BOOM (deep sacred heartbeat!)
+    const playNagada = (startTime, pitch = 78, vel = 0.5) => {
+      const osc = ctx.createOscillator()
+      const sub = ctx.createOscillator()
+      const g = ctx.createGain()
+      osc.type = 'sine'
+      sub.type = 'triangle'
+      osc.frequency.setValueAtTime(pitch * 1.9, startTime)
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.62, startTime + 0.22)
+      sub.frequency.setValueAtTime(pitch * 0.9, startTime)
+      sub.frequency.exponentialRampToValueAtTime(36, startTime + 0.4)
+      const sg = ctx.createGain(); sg.gain.value = 0.55
+      g.gain.setValueAtTime(0.0001, startTime)
+      g.gain.linearRampToValueAtTime(vel, startTime + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.95)
+      osc.connect(g); sub.connect(sg); sg.connect(g)
+      g.connect(dryGain); g.connect(reverb)
+      osc.start(startTime); sub.start(startTime)
+      osc.stop(startTime + 1.0); sub.stop(startTime + 1.0)
+    }
+
+    // 5. SACRED MANJIRA / TEMPLE BELL (auspicious glistening shimmer!)
+    const playTempleBell = (freq, startTime, peak = 0.11) => {
+      [1, 2.756, 5.4].forEach((mult, idx) => {
+        const osc = ctx.createOscillator()
+        const g = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.value = freq * mult
+        const amp = peak * (idx === 0 ? 1 : idx === 1 ? 0.35 : 0.15)
+        g.gain.setValueAtTime(0.0001, startTime)
+        g.gain.linearRampToValueAtTime(amp, startTime + 0.008)
+        g.gain.exponentialRampToValueAtTime(0.0001, startTime + (idx === 0 ? 3.4 : 1.5))
+        osc.connect(g)
+        g.connect(reverb)
+        osc.start(startTime)
+        osc.stop(startTime + 3.5)
+      })
+    }
+
+    // Original grand sacred Indian-epic 4-movement loop (~5.6s per majestic bar, 22.4s grand cycle!)
+    // Deeply ceremonial, royal, goosebump-inducing — Dmaj / D-Mixolydian-Khamaj grandeur!
+    const movements = [
+      // Movement 1: Dawn at the Temple (D pedal — serene sacred opening + deep nagada!)
+      {
+        brass: [D2, A2, D3],
+        choir: [D3, A3, Fs4, D4],
+        bell: D5,
+        drums: [0, 2.8],
+        horn: [
+          { t: 0.4, d: 2.3, f: A3 },
+          { t: 2.7, d: 2.7, f: D4, g: true },
+        ],
+      },
+      // Movement 2: Royal Procession (C -> D lift — noble & triumphant!)
+      {
+        brass: [C3 / 2, G2, C3],
+        choir: [C3, G3, E4, C4],
+        bell: A4,
+        drums: [0, 1.4, 2.8, 4.2],
+        horn: [
+          { t: 0.2, d: 1.5, f: E4 },
+          { t: 1.7, d: 1.3, f: Fs4, g: true },
+          { t: 3.0, d: 2.4, f: G4, g: true },
+        ],
+      },
+      // Movement 3: Divine Union (G -> A soaring peak — huge choir + heroic horn!)
+      {
+        brass: [G2 / 2, G2, D3],
+        choir: [G3, B3, D4, G4],
+        bell: B4,
+        drums: [0, 0.9, 1.85, 2.8, 3.75, 4.65],
+        horn: [
+          { t: 0.2, d: 1.3, f: Fs4 },
+          { t: 1.5, d: 1.3, f: G4, g: true },
+          { t: 2.8, d: 2.6, f: A4, g: true },
+        ],
+      },
+      // Movement 4: Eternal Blessing (A -> D majestic resolution — lingering golden glow!)
+      {
+        brass: [D1, D2, A2],
+        choir: [D3, A3, D4, Fs4],
+        bell: D5,
+        drums: [0, 2.8],
+        horn: [
+          { t: 0.2, d: 1.5, f: G4 },
+          { t: 1.7, d: 1.2, f: Fs4, g: true },
+          { t: 2.9, d: 1.1, f: E4, g: true },
+          { t: 4.0, d: 2.2, f: D4, g: true },
+        ],
+      },
+    ]
+
+    const barSec = 5.6
+    const scheduleMovement = (idx) => {
+      if (ctx.state === 'closed' || musicContextRef.current !== ctx) return
+      const mv = movements[idx % movements.length]
+      const t0 = ctx.currentTime + 0.08
+
+      // Huge brass foundation & sacred choir wash
+      playEpicBrassBed(mv.brass, t0, barSec + 0.7, 0.115)
+      playSacredChoir(mv.choir, t0, barSec + 0.9, 0.092)
+
+      // Ceremonial nagada / orchestral boom pulses
+      mv.drums.forEach((dt, n) => {
+        playNagada(t0 + dt, n === 0 ? 74 : 88, n === 0 ? 0.52 : 0.34)
+      })
+
+      // Shimmering auspicious temple bell
+      playTempleBell(mv.bell, t0 + 0.05, 0.09)
+      playTempleBell(mv.bell * 1.5, t0 + 2.8, 0.055)
+
+      // Heroic royal horn soaring across the hall
+      let prevFreq = null
+      mv.horn.forEach(h => {
+        playHeroHorn(h.f, t0 + h.t, h.d, h.g ? prevFreq : null, 0.22)
+        prevFreq = h.f
+      })
+
+      musicTimerRef.current = setTimeout(() => scheduleMovement(idx + 1), barSec * 1000)
+    }
+
+    ctx.resume().then(() => {
+      if (ctx.state === 'running' && musicContextRef.current === ctx) {
+        musicPlayingRef.current = true
+        setMusicOn(true)
+        scheduleMovement(0)
+      } else {
+        stopMusic()
+        setMusicOn(false)
+      }
+    }).catch(() => {
+      stopMusic()
+      setMusicOn(false)
+    })
+  }
+  const startMusic = () => {
+    if (musicPlayingRef.current) return
+    // Clean up any previously suspended AudioContext so two streams never overlap.
+    if (musicContextRef.current) {
+      const old = musicContextRef.current
+      musicContextRef.current = null
+      old.close().catch(() => {})
+    }
+    if (hasMp3Ref.current) {
+      if (!audioRef.current) {
+        const el = new Audio('/wedding-music.mp3')
+        el.loop = true
+        el.volume = 0
+        audioRef.current = el
+      }
+      const el = audioRef.current
+      el.volume = 0
+      el.play().then(() => {
+        musicPlayingRef.current = true
+        setMusicOn(true)
+        const targetVol = 0.65
+        audioFadeRef.current = setInterval(() => {
+          if (!el || el.paused) { clearInterval(audioFadeRef.current); return }
+          el.volume = Math.min(targetVol, el.volume + 0.06)
+          if (el.volume >= targetVol) { clearInterval(audioFadeRef.current); audioFadeRef.current = null }
+        }, 90)
+      }).catch(() => {
+        // Autoplay blocked or MP3 failed — keep button clearly ready.
+        musicPlayingRef.current = false
+        setMusicOn(false)
+      })
+      return
+    }
+    startSynthMusic()
+  }
+  // Auto-start music by default when invitation opens; if browser blocks autoplay, unlock on first tap anywhere.
+  useEffect(() => {
+    let cancelled = false
+    const tryAutoStart = () => {
+      if (cancelled || userMutedRef.current || musicPlayingRef.current) return
+      startMusic()
+    }
+    fetch('/wedding-music.mp3', { method: 'HEAD' })
+      .then(res => {
+        const type = res.headers.get('content-type') || ''
+        if (res.ok && type.startsWith('audio/')) hasMp3Ref.current = true
+      })
+      .catch(() => {})
+      .finally(() => tryAutoStart())
+
+    const onFirstGesture = e => {
+      if (e.target?.closest?.('[data-music-control="true"]')) return
+      if (cancelled || userMutedRef.current || musicPlayingRef.current) return
+      tryAutoStart()
+    }
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true })
+    window.addEventListener('keydown', onFirstGesture, { passive: true })
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('pointerdown', onFirstGesture)
+      window.removeEventListener('keydown', onFirstGesture)
+      stopMusic()
+    }
+  }, [])
+  const toggleMusic = () => {
+    if (musicOn || musicPlayingRef.current) {
+      userMutedRef.current = true
+      stopMusic()
+      setMusicOn(false)
+      return
+    }
+    userMutedRef.current = false
+    startMusic()
+  }
   useEffect(()=>{ if(introDone) document.body.classList.add('intro-finished'); return()=>document.body.classList.remove('intro-finished') },[introDone])
   useEffect(()=>{
     const nextChapter = story[storyIndex + 1]
@@ -544,8 +912,8 @@ function App() {
     document.title = `${coupleLabel} — From a Friend Request to Forever`
   }, [coupleLabel])
   return <>
-    <div className={`intro-screen ${introDone?'intro-hidden':''}`}><Palace/><Petals/><div className="intro-vignette"/><div className="intro-copy"><div className="eyebrow"><span/> A LOVE STORY IN SEVEN CHAPTERS <span/></div>{inviteeName&&<p className="intro-invitee">Dear <strong>{inviteeName}</strong>,</p>}<p className="intro-line">Some stories begin with a hello.<br/><em>Ours took a little longer...</em></p><div className="intro-names">{invite.first.toUpperCase()} <i>&</i><br/>{invite.second.toUpperCase()}</div><div className="intro-subtitle">FROM A FRIEND REQUEST TO FOREVER</div><button className="begin-btn" onClick={()=>{setIntroDone(true);window.scrollTo({top:0,left:0,behavior:'auto'})}}>Begin our story <ArrowRight size={16}/></button><button className="skip-btn" onClick={()=>{setIntroDone(true);setTimeout(()=>scrollTo('the-invitation'),120)}}>Skip intro <ArrowDown size={13}/></button></div><div className="intro-bottom">{invite.longDate} <span>✦</span> SURAT, INDIA</div></div>
-    <header className={`site-header ${scrolled?'is-scrolled':''}`}><a className="brand" href="#top" onClick={e=>{e.preventDefault();scrollTo('top')}}><span>A <i>&</i> A</span><small>{invite.shortDate}</small></a><nav className={menuOpen?'nav-open':''}>{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={e=>{e.preventDefault();scrollTo(id)}}>{label}</a>)}</nav><div className="header-actions"><button className={`music-toggle ${musicOn?'is-playing':''}`} onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Turn music off':'Turn music on'}>{musicOn?<Volume2 size={16}/>:<VolumeX size={16}/>}<span>{musicOn?'Music on':'Music off'}</span></button><button className="menu-toggle" onClick={()=>setMenuOpen(v=>!v)} aria-label="Toggle menu">{menuOpen?<X/>:<Menu/>}</button></div></header>
+    <div className={`intro-screen ${introDone?'intro-hidden':''}`}><button type="button" className={`intro-sound-btn ${musicOn?'is-playing':''}`} data-music-control="true" onClick={toggleMusic} aria-pressed={musicOn} title={musicOn?'Turn sound off':'Turn sound on'} aria-label={musicOn?'Turn sound off':'Turn sound on'}><SoundIcon active={musicOn}/></button><Palace/><Petals/><div className="intro-vignette"/><div className="intro-copy"><div className="eyebrow"><span/> A LOVE STORY IN SEVEN CHAPTERS <span/></div>{inviteeName&&<p className="intro-invitee">Dear <strong>{inviteeName}</strong>,</p>}<p className="intro-line">Some stories begin with a hello.<br/><em>Ours took a little longer...</em></p><div className="intro-names">{invite.first.toUpperCase()} <i>&</i><br/>{invite.second.toUpperCase()}</div><div className="intro-subtitle">FROM A FRIEND REQUEST TO FOREVER</div><button className="begin-btn" onClick={()=>{setIntroDone(true);window.scrollTo({top:0,left:0,behavior:'auto'})}}>Begin our story <ArrowRight size={16}/></button><button className="skip-btn" onClick={()=>{setIntroDone(true);setTimeout(()=>scrollTo('the-invitation'),120)}}>Skip intro <ArrowDown size={13}/></button></div><div className="intro-bottom">{invite.longDate} <span>✦</span> SURAT, INDIA</div></div>
+    <header className={`site-header ${scrolled?'is-scrolled':''}`}><a className="brand" href="#top" onClick={e=>{e.preventDefault();scrollTo('top')}}><span>A <i>&</i> A</span><small>{invite.shortDate}</small></a><nav className={menuOpen?'nav-open':''}>{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={e=>{e.preventDefault();scrollTo(id)}}>{label}</a>)}</nav><div className="header-actions"><button type="button" className={`music-toggle ${musicOn?'is-playing':''}`} data-music-control="true" onClick={toggleMusic} aria-pressed={musicOn} title={musicOn?'Turn sound off':'Turn sound on'} aria-label={musicOn?'Turn sound off':'Turn sound on'}><SoundIcon active={musicOn}/></button><button className="menu-toggle" onClick={()=>setMenuOpen(v=>!v)} aria-label="Toggle menu">{menuOpen?<X/>:<Menu/>}</button></div></header>
     <main id="top">
       <section className="hero" id="invitation"><div className="hero-pattern"/><div className="hero-copy"><div className="eyebrow"><span/> THE NEXT CHAPTER BEGINS <span/></div><p className="hero-kicker">A little hesitation. A birthday wish. A lifetime together.</p><h1>{invite.first} <i>&</i><br/>{invite.second}</h1><p className="hero-title">FROM A FRIEND REQUEST TO FOREVER</p><div className="hero-rule"><span>✦</span></div>{inviteeName&&<div className="hero-invitee-pill"><span>Dear</span> <strong>{inviteeName}</strong></div>}<p className="hero-invite">With the blessings of our families,<br/>we invite you to celebrate our wedding.</p><div className="hero-date">{invite.dateMode==='26'?<>26 <em>February</em> 2027</>:invite.dateMode==='27'?<>27 <em>February</em> 2027</>:<>26 <small>&</small> 27 <em>February</em> 2027</>}</div><p className="hero-place">SURAT · GUJARAT</p><div className="hero-countdown" aria-label="Countdown to the wedding">{remaining>0?<div className="hero-countdown-grid">{Object.entries(countdown).map(([label,value])=><div className="hero-count-unit" key={label}><strong>{String(value).padStart(2,'0')}</strong><span>{label}</span></div>)}</div>:<p className="countdown-celebrating">Happily celebrating forever ♡</p>}<span className="hero-countdown-note">{invite.countdownNote}</span></div><button className="discover-btn" onClick={()=>scrollTo('story')}>Discover our story <ArrowDown size={15}/></button></div><div className="hero-side-note">TWO HEARTS · ONE DESTINATION</div><div className="hero-bottom-flower">✿</div></section>
       <section className="story-section section-pad" id="story"><div className="section-heading"><span className="eyebrow">A STORY WORTH THE WAIT</span><h2>It started with a <i>friend request.</i></h2><p>Seven little chapters. One very big yes.</p></div><div className="story-layout" tabIndex={0} onKeyDown={handleStoryKeyDown}><div className="story-progress"><span>THE STORY</span><div className="progress-track"><i style={{'--story-progress':`${(storyIndex+1)/story.length*100}%`,height:`${(storyIndex+1)/story.length*100}%`}}/></div><strong>0{storyIndex+1}</strong><small>OF 07</small></div><div className="story-card" key={storyIndex} onTouchStart={handleStoryTouchStart} onTouchEnd={handleStoryTouchEnd}><div className="story-card-top"><span>{story[storyIndex].year}</span><span>CHAPTER {story[storyIndex].n}</span></div><div className="story-content"><div className="story-copy"><p className="story-place">{story[storyIndex].place}</p><h3>{story[storyIndex].title}</h3><p>{story[storyIndex].text}</p><div className="story-caption"><Sparkles size={14}/>{story[storyIndex].caption}</div></div><StoryVisual chapter={story[storyIndex]}/></div><div className="story-controls"><button onClick={()=>setStoryIndex(i=>Math.max(0,i-1))} disabled={storyIndex===0} aria-label="Previous chapter"><ArrowLeft/></button><div className="story-dots">{story.map((s,i)=><button key={s.n} className={i===storyIndex?'active':''} onClick={()=>setStoryIndex(i)} aria-label={`Go to chapter ${i+1}`}/>)}</div><button onClick={()=>setStoryIndex(i=>Math.min(story.length-1,i+1))} disabled={storyIndex===story.length-1} aria-label="Next chapter"><ArrowRight/></button></div><p className="story-swipe-hint">Swipe to read our story</p></div></div><div className="story-endline">And that, dear friends, is how a simple request became <i>forever.</i></div></section>
@@ -746,7 +1114,6 @@ function App() {
       </section>
       <footer className="site-footer"><div className="footer-flower">❋</div><span className="eyebrow">THE BEGINNING OF ALWAYS</span><h2>We saved you <i>a place.</i></h2><p>With love, laughter and grateful hearts,<br/>we can't wait to celebrate with you.</p><div className="footer-names">{invite.first} <i>&</i> {invite.second}</div><div className="footer-bottom"><span>{invite.longDate} · SURAT</span><span>MADE WITH ♡</span></div></footer>
     </main>
-    <button className={`floating-music ${musicOn?'is-playing':''}`} onClick={()=>setMusicOn(v=>!v)} aria-label={musicOn?'Mute music':'Play music'}>{musicOn?<Volume2 size={18}/>:<Music2 size={18}/>}</button>
   </>
 }
 
