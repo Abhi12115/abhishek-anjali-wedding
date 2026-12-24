@@ -2192,6 +2192,90 @@ body {
   transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s var(--ease-cinematic);
 }
 
+/* Calm bottom-right equalizer music button (shown on BOTH Intro & Main page!) */
+.floating-sound-btn {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(235, 211, 159, 0.8);
+  background: rgba(255, 250, 242, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--wine);
+  box-shadow: 0 8px 22px rgba(43, 8, 19, 0.24);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.2s var(--ease-cinematic);
+}
+
+.floating-sound-btn.is-playing {
+  background: rgba(75, 15, 34, 0.92);
+  border-color: rgba(235, 211, 159, 0.9);
+  color: #ebd39f;
+}
+
+/* Classic beamed musical note (sheet-music tune) icon for bottom-right button */
+.note-svg {
+  display: block;
+}
+
+.note-glyph {
+  transform-origin: 12px 12px;
+  transition: opacity 0.25s ease;
+}
+
+.note-svg.is-on .note-glyph {
+  animation: note-sway 2.8s ease-in-out infinite;
+}
+
+@keyframes note-sway {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-0.8px); }
+}
+
+.note-svg.is-off .note-glyph {
+  opacity: 0.52;
+  animation: none;
+}
+
+.note-slash {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  opacity: 0;
+  transition: stroke-dashoffset 0.28s var(--ease-cinematic), opacity 0.2s ease;
+}
+
+.note-svg.is-off .note-slash {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-svg.is-on .note-glyph {
+    animation: none !important;
+  }
+}
+
+.floating-sound-btn:hover {
+  transform: scale(1.06);
+}
+
+.floating-sound-btn:active {
+  transform: scale(0.94);
+}
+
+.floating-sound-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 @media (max-width: 650px) {
   .site-header .music-toggle {
     width: 36px;
@@ -2200,11 +2284,11 @@ body {
     min-height: 36px;
   }
 
-  .intro-sound-btn {
-    top: calc(14px + env(safe-area-inset-top, 0px));
+  .floating-sound-btn {
     right: calc(14px + env(safe-area-inset-right, 0px));
-    width: 36px;
-    height: 36px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: 42px;
+    height: 42px;
   }
 }
 

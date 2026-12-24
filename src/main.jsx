@@ -242,6 +242,17 @@ function SoundIcon({ active }) {
     </svg>
   )
 }
+function EqualizerIcon({ active }) {
+  return (
+    <svg className={`note-svg ${active ? 'is-on' : 'is-off'}`} viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <g className="note-glyph">
+        <path d="M11 17.5V4.8c2.6.8 5.2 2.2 5.4 5.2" />
+        <ellipse cx="8.2" cy="17.8" rx="3.1" ry="2.4" transform="rotate(-18 8.2 17.8)" fill="currentColor" stroke="none" />
+      </g>
+      <line className="note-slash" x1="3.5" y1="3.5" x2="20.5" y2="20.5" />
+    </svg>
+  )
+}
 function EventCard({ event, index, coupleLabel, showDayHeader, dayLabel }) {
   const [dayNum, monthName, year] = event.date.split(' ')
   const monthShort = monthName.slice(0, 3).toUpperCase()
@@ -912,7 +923,7 @@ function App() {
     document.title = `${coupleLabel} — From a Friend Request to Forever`
   }, [coupleLabel])
   return <>
-    <div className={`intro-screen ${introDone?'intro-hidden':''}`}><button type="button" className={`intro-sound-btn ${musicOn?'is-playing':''}`} data-music-control="true" onClick={toggleMusic} aria-pressed={musicOn} title={musicOn?'Turn sound off':'Turn sound on'} aria-label={musicOn?'Turn sound off':'Turn sound on'}><SoundIcon active={musicOn}/></button><Palace/><Petals/><div className="intro-vignette"/><div className="intro-copy"><div className="eyebrow"><span/> A LOVE STORY IN SEVEN CHAPTERS <span/></div>{inviteeName&&<p className="intro-invitee">Dear <strong>{inviteeName}</strong>,</p>}<p className="intro-line">Some stories begin with a hello.<br/><em>Ours took a little longer...</em></p><div className="intro-names">{invite.first.toUpperCase()} <i>&</i><br/>{invite.second.toUpperCase()}</div><div className="intro-subtitle">FROM A FRIEND REQUEST TO FOREVER</div><button className="begin-btn" onClick={()=>{setIntroDone(true);window.scrollTo({top:0,left:0,behavior:'auto'})}}>Begin our story <ArrowRight size={16}/></button><button className="skip-btn" onClick={()=>{setIntroDone(true);setTimeout(()=>scrollTo('the-invitation'),120)}}>Skip intro <ArrowDown size={13}/></button></div><div className="intro-bottom">{invite.longDate} <span>✦</span> SURAT, INDIA</div></div>
+    <div className={`intro-screen ${introDone?'intro-hidden':''}`}><Palace/><Petals/><div className="intro-vignette"/><div className="intro-copy"><div className="eyebrow"><span/> A LOVE STORY IN SEVEN CHAPTERS <span/></div>{inviteeName&&<p className="intro-invitee">Dear <strong>{inviteeName}</strong>,</p>}<p className="intro-line">Some stories begin with a hello.<br/><em>Ours took a little longer...</em></p><div className="intro-names">{invite.first.toUpperCase()} <i>&</i><br/>{invite.second.toUpperCase()}</div><div className="intro-subtitle">FROM A FRIEND REQUEST TO FOREVER</div><button className="begin-btn" onClick={()=>{setIntroDone(true);window.scrollTo({top:0,left:0,behavior:'auto'})}}>Begin our story <ArrowRight size={16}/></button><button className="skip-btn" onClick={()=>{setIntroDone(true);setTimeout(()=>scrollTo('the-invitation'),120)}}>Skip intro <ArrowDown size={13}/></button></div><div className="intro-bottom">{invite.longDate} <span>✦</span> SURAT, INDIA</div></div>
     <header className={`site-header ${scrolled?'is-scrolled':''}`}><a className="brand" href="#top" onClick={e=>{e.preventDefault();scrollTo('top')}}><span>A <i>&</i> A</span><small>{invite.shortDate}</small></a><nav className={menuOpen?'nav-open':''}>{nav.map(([id,label])=><a key={id} href={`#${id}`} onClick={e=>{e.preventDefault();scrollTo(id)}}>{label}</a>)}</nav><div className="header-actions"><button type="button" className={`music-toggle ${musicOn?'is-playing':''}`} data-music-control="true" onClick={toggleMusic} aria-pressed={musicOn} title={musicOn?'Turn sound off':'Turn sound on'} aria-label={musicOn?'Turn sound off':'Turn sound on'}><SoundIcon active={musicOn}/></button><button className="menu-toggle" onClick={()=>setMenuOpen(v=>!v)} aria-label="Toggle menu">{menuOpen?<X/>:<Menu/>}</button></div></header>
     <main id="top">
       <section className="hero" id="invitation"><div className="hero-pattern"/><div className="hero-copy"><div className="eyebrow"><span/> THE NEXT CHAPTER BEGINS <span/></div><p className="hero-kicker">A little hesitation. A birthday wish. A lifetime together.</p><h1>{invite.first} <i>&</i><br/>{invite.second}</h1><p className="hero-title">FROM A FRIEND REQUEST TO FOREVER</p><div className="hero-rule"><span>✦</span></div>{inviteeName&&<div className="hero-invitee-pill"><span>Dear</span> <strong>{inviteeName}</strong></div>}<p className="hero-invite">With the blessings of our families,<br/>we invite you to celebrate our wedding.</p><div className="hero-date">{invite.dateMode==='26'?<>26 <em>February</em> 2027</>:invite.dateMode==='27'?<>27 <em>February</em> 2027</>:<>26 <small>&</small> 27 <em>February</em> 2027</>}</div><p className="hero-place">SURAT · GUJARAT</p><div className="hero-countdown" aria-label="Countdown to the wedding">{remaining>0?<div className="hero-countdown-grid">{Object.entries(countdown).map(([label,value])=><div className="hero-count-unit" key={label}><strong>{String(value).padStart(2,'0')}</strong><span>{label}</span></div>)}</div>:<p className="countdown-celebrating">Happily celebrating forever ♡</p>}<span className="hero-countdown-note">{invite.countdownNote}</span></div><button className="discover-btn" onClick={()=>scrollTo('story')}>Discover our story <ArrowDown size={15}/></button></div><div className="hero-side-note">TWO HEARTS · ONE DESTINATION</div><div className="hero-bottom-flower">✿</div></section>
@@ -1114,6 +1125,17 @@ function App() {
       </section>
       <footer className="site-footer"><div className="footer-flower">❋</div><span className="eyebrow">THE BEGINNING OF ALWAYS</span><h2>We saved you <i>a place.</i></h2><p>With love, laughter and grateful hearts,<br/>we can't wait to celebrate with you.</p><div className="footer-names">{invite.first} <i>&</i> {invite.second}</div><div className="footer-bottom"><span>{invite.longDate} · SURAT</span><span>MADE WITH ♡</span></div></footer>
     </main>
+    <button
+      type="button"
+      className={`floating-sound-btn ${musicOn ? 'is-playing' : 'is-off'}`}
+      data-music-control="true"
+      onClick={toggleMusic}
+      aria-pressed={musicOn}
+      title={musicOn ? 'Turn music off' : 'Turn music on'}
+      aria-label={musicOn ? 'Turn music off' : 'Turn music on'}
+    >
+      <EqualizerIcon active={musicOn} />
+    </button>
   </>
 }
 
