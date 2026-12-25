@@ -398,7 +398,8 @@ function App() {
     src.buffer = buffer
     const gain = ctx.createGain()
     const duration = buffer.duration
-    const targetVol = 0.9
+    // ~0.26 gain ≈ -11.7 dB: genuinely soft, soothing background flute even at 100% phone volume.
+    const targetVol = 0.26
     // Quick gentle fade-in on first tap (1.5s), soothing long fade-in on loop restarts (5.0s).
     const fadeIn = Math.min(isFirstPlay ? 1.5 : 5.0, duration * 0.22)
     // Long velvety 7.0s fade-out reaching exact 0 right at the end of the track.
@@ -429,7 +430,7 @@ function App() {
     if (!audioRef.current) {
       const el = new Audio('/wedding-music.mp3')
       el.loop = true
-      el.volume = 0.8
+      el.volume = 0.26
       audioRef.current = el
     }
     audioRef.current.play().then(() => {
