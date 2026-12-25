@@ -2619,3 +2619,564 @@ body {
     transition: none !important;
   }
 }
+
+/* ========================================================================
+   GLOBAL INSIDE-PAGE READABILITY & FONT-WEIGHT ENHANCEMENT
+   Boosts tiny/hairline-thin text across Hero, Story, Invitation, Timeline,
+   Venues/Maps, RSVP, Header & Footer (keeps Intro Page untouched).
+   ======================================================================== */
+
+/* Richer, higher-contrast default muted tone (no washed-out grey/pink text) */
+:root {
+  --muted: #5d4048;
+}
+
+/* Eyebrows & section subheadings */
+.eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  color: #845920;
+}
+
+.section-heading > p {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #543740;
+}
+
+/* Header */
+.brand small {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  color: #7c5838;
+}
+
+.site-header nav a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #492330;
+}
+
+/* Hero section */
+.hero-copy .eyebrow {
+  color: #7a501b;
+}
+
+.hero-kicker {
+  font-size: 20px;
+  font-weight: 600;
+  color: #4c2130;
+}
+
+.hero-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #6b293b;
+}
+
+.hero-invite {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #47212e;
+}
+
+.hero-place {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #6e3142;
+}
+
+.hero-count-unit span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #7a501b;
+}
+
+.hero-countdown-note {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #512433;
+}
+
+.discover-btn {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+/* Story section */
+.story-progress > span,
+.story-progress small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7e5520;
+}
+
+.story-progress strong {
+  font-weight: 700;
+  color: var(--wine);
+}
+
+.story-card-top,
+.story-place {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  color: #7f3e4d;
+}
+
+.story-copy h3 {
+  font-weight: 600;
+}
+
+.story-copy > p:not(.story-place) {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #422931;
+}
+
+.story-caption {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #794e22;
+}
+
+.story-swipe-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #794b54;
+}
+
+.story-endline {
+  font-size: 21px;
+  font-weight: 600;
+  color: #582f3c;
+}
+
+/* Announcement banner */
+.announcement .eyebrow {
+  font-size: 11.5px;
+  color: #ffe6ab;
+}
+
+.announcement-inner > p {
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #f9ecdf;
+}
+
+.announcement-date {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+  color: #f2d59a;
+}
+
+/* Royal Timeline & Wedding Pass Cards */
+.timeline-day-pill {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.pass-month {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pass-time-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.pass-topline {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7c3849;
+}
+
+.pass-body h3 {
+  font-weight: 600;
+}
+
+.pass-venue strong {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.pass-venue p {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4f353d;
+}
+
+.pass-dir-btn,
+.pass-cal-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.event-note {
+  font-size: 18px;
+  font-weight: 600;
+  color: #6b414c;
+}
+
+/* Venues & Google Maps cards */
+.map-day-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #7c521b;
+}
+
+.map-card-head h3 {
+  font-weight: 600;
+}
+
+.map-landmark {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a3c45;
+}
+
+.venue-event-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--wine);
+}
+
+.map-card-foot p {
+  font-size: 16px;
+  font-weight: 500;
+  color: #442b33;
+}
+
+.map-open-btn {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* RSVP section */
+.rsvp-intro > p {
+  font-size: 19px;
+  font-weight: 500;
+  color: #4a2e37;
+}
+
+.rsvp-seal {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7d5320;
+}
+
+.form-heading > span {
+  font-weight: 600;
+}
+
+.form-heading small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #765038;
+}
+
+.field-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #4c2d36;
+}
+
+.field-label small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6a4a52;
+}
+
+.fn-pick-body strong {
+  font-size: 18.5px;
+  font-weight: 700;
+}
+
+.fn-pick-body small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #563a42;
+}
+
+.submit-rsvp {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.rsvp-feedback {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.privacy-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: #694951;
+}
+
+.receipt-summary span {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.receipt-summary strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Footer */
+.site-footer .eyebrow {
+  font-size: 11.5px;
+  color: #ffe6ab;
+}
+
+.site-footer > p {
+  font-size: 19px;
+  font-weight: 500;
+  color: #f6e7d8;
+}
+
+.footer-bottom {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  color: #efd49d;
+}
+
+/* Crisp mobile sizing overrides (360px–650px) */
+@media (max-width: 650px) {
+  .eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 1.8px;
+  }
+
+  .section-heading > p {
+    font-size: 14.5px;
+  }
+
+  .hero-kicker {
+    font-size: 18px;
+  }
+
+  .hero-title {
+    font-size: 10.5px;
+    letter-spacing: 2px;
+  }
+
+  .hero-invite {
+    font-size: 19px;
+  }
+
+  .hero-place {
+    font-size: 10.5px;
+  }
+
+  .hero-countdown-note {
+    font-size: 14px;
+  }
+
+  .story-progress > span,
+  .story-progress small {
+    font-size: 10px;
+  }
+
+  .story-card-top,
+  .story-place {
+    font-size: 10.5px;
+  }
+
+  .story-copy > p:not(.story-place) {
+    font-size: 18px;
+  }
+
+  .story-endline {
+    font-size: 18.5px;
+  }
+
+  .announcement-inner > p {
+    font-size: 19px;
+  }
+
+  .announcement-date {
+    font-size: 10.5px;
+    letter-spacing: 1.8px;
+  }
+
+  .timeline-day-pill {
+    font-size: clamp(8.5px, 2.5vw, 10.5px);
+    letter-spacing: 0.7px;
+    padding: 5px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  .pass-venue p {
+    font-size: 13.5px;
+  }
+
+  .map-landmark {
+    font-size: 12px;
+  }
+
+  .venue-event-pill {
+    font-size: 10.5px;
+  }
+
+  .map-card-foot p {
+    font-size: 15px;
+  }
+
+  .rsvp-intro > p {
+    font-size: 18px;
+  }
+
+  .footer-bottom {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .hero-count-unit {
+    width: 60px;
+    height: 60px;
+  }
+
+  .hero-count-unit span {
+    font-size: 8.5px;
+    letter-spacing: 0.7px;
+  }
+}
+
+/* Keep 7-chapter story card compact, consistent & fully visible without scrolling! */
+.story-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.story-content {
+  flex: 1;
+  min-height: 320px;
+  align-items: center;
+}
+
+.story-controls {
+  margin-top: auto;
+}
+
+@media (max-width: 900px) and (min-width: 651px) {
+  .story-content {
+    min-height: 345px;
+  }
+}
+
+@media (max-width: 650px) {
+  .story-card {
+    padding: 14px 14px 12px;
+  }
+
+  .story-card-top {
+    padding-bottom: 10px;
+    font-size: 10px;
+  }
+
+  /* Photo on TOP + Title & Story right below + Locked arrows — ALL visible in one phone view! */
+  .story-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 0 4px;
+    min-height: 365px;
+  }
+
+  .story-content .scene-visual.story-image-scene {
+    order: -1;
+    flex-shrink: 0;
+    width: 100%;
+    border-radius: 6px;
+  }
+
+  .story-copy {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .story-place {
+    font-size: 10px;
+    letter-spacing: 1.1px;
+    margin: 0;
+  }
+
+  .story-copy h3 {
+    font-size: clamp(22px, 6.2vw, 26px);
+    line-height: 1.12;
+    margin: 6px 0 8px;
+  }
+
+  .story-copy > p:not(.story-place) {
+    font-size: 17px;
+    line-height: 1.48;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .story-caption {
+    margin-top: auto;
+    padding-top: 18px;
+    padding-bottom: 4px;
+    font-size: 11.5px;
+  }
+
+  .story-controls {
+    padding-top: 10px;
+  }
+
+  .story-controls > button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .story-swipe-hint {
+    margin-top: 6px;
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .story-card {
+    padding: 12px 12px 10px;
+  }
+
+  .story-content {
+    min-height: 380px;
+    gap: 10px;
+  }
+
+  .story-copy h3 {
+    font-size: 21px;
+  }
+
+  .story-copy > p:not(.story-place) {
+    font-size: 16.2px;
+    line-height: 1.45;
+  }
+}

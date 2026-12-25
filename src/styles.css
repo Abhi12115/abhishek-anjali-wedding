@@ -241,3 +241,202 @@
   isolation: isolate;
 }
 
+/* ENHANCED INTRO TEXT READABILITY (desktop + 360px–430px mobile) */
+.intro-screen .intro-copy {
+  padding: 20px 22px;
+  max-width: min(94vw, 760px);
+  border-radius: 18px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(28, 4, 13, 0.56) 0%,
+    rgba(28, 4, 13, 0.34) 55%,
+    rgba(28, 4, 13, 0) 100%
+  );
+}
+
+.intro-screen .eyebrow {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 2.8px !important;
+  color: #fff2cc !important;
+  text-shadow:
+    0 2px 10px rgba(15, 2, 7, 0.96),
+    0 0 18px rgba(15, 2, 7, 0.8) !important;
+}
+
+.intro-screen .eyebrow span {
+  background: #ffe3a3 !important;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+
+.intro-screen .intro-line {
+  font-size: clamp(24px, 2.8vw, 30px) !important;
+  line-height: 1.38 !important;
+  font-weight: 600 !important;
+  color: #fffbf2 !important;
+  margin: 22px 0 18px !important;
+  text-shadow:
+    0 2px 10px rgba(15, 2, 7, 0.96),
+    0 0 22px rgba(15, 2, 7, 0.78) !important;
+}
+
+.intro-screen .intro-line em {
+  color: #ffe39e !important;
+}
+
+.intro-screen .intro-subtitle {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 3px !important;
+  color: #ffedc2 !important;
+  text-shadow:
+    0 2px 10px rgba(15, 2, 7, 0.96),
+    0 0 16px rgba(15, 2, 7, 0.8) !important;
+}
+
+.intro-screen .skip-btn {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  opacity: 0.95 !important;
+  color: #fffaf0 !important;
+  text-shadow: 0 2px 9px rgba(15, 2, 7, 0.96) !important;
+}
+
+/* Prominent, glowing royal "Begin our story" CTA with moving gold flare sweep */
+.intro-screen .begin-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 15px 32px !important;
+  border-radius: 6px !important;
+  border: 1.5px solid #fff0cb !important;
+  background: linear-gradient(135deg, #f1d9a4 0%, #d2aa62 52%, #e8cb8e 100%) !important;
+  color: #340a18 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.8px !important;
+  text-transform: uppercase;
+  box-shadow:
+    0 10px 28px rgba(15, 2, 7, 0.45),
+    0 0 22px rgba(241, 217, 164, 0.42) !important;
+  animation: begin-btn-glow 2.6s ease-in-out infinite;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  touch-action: manipulation;
+}
+
+.intro-screen .begin-btn::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 252, 240, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg) translateX(0);
+  animation: begin-btn-flare 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.intro-screen .begin-btn svg {
+  transition: transform 0.25s ease;
+}
+
+.intro-screen .begin-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+}
+
+.intro-screen .begin-btn:hover svg {
+  transform: translateX(4px);
+}
+
+.intro-screen .begin-btn:active {
+  transform: scale(0.97);
+}
+
+@keyframes begin-btn-glow {
+  0%, 100% {
+    box-shadow:
+      0 10px 28px rgba(15, 2, 7, 0.45),
+      0 0 0 0 rgba(245, 221, 166, 0.55),
+      0 0 18px rgba(241, 217, 164, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 12px 32px rgba(15, 2, 7, 0.5),
+      0 0 0 9px rgba(245, 221, 166, 0),
+      0 0 32px rgba(245, 221, 166, 0.72);
+  }
+}
+
+@keyframes begin-btn-flare {
+  0%, 48% { transform: skewX(-18deg) translateX(0); }
+  82%, 100% { transform: skewX(-18deg) translateX(420%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-screen .begin-btn,
+  .intro-screen .begin-btn::after {
+    animation: none !important;
+  }
+}
+
+.intro-screen .intro-bottom {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 2.2px !important;
+  color: #fff0d0 !important;
+  text-shadow:
+    0 2px 10px rgba(15, 2, 7, 0.96),
+    0 0 16px rgba(15, 2, 7, 0.8) !important;
+}
+
+@media screen and (max-width: 600px) {
+  .intro-screen .intro-copy {
+    padding: 18px 14px;
+    max-width: 96vw;
+  }
+
+  .intro-screen .eyebrow {
+    font-size: 11px !important;
+    letter-spacing: 1.8px !important;
+    gap: 8px !important;
+  }
+
+  .intro-screen .eyebrow span {
+    width: 16px !important;
+  }
+
+  .intro-screen .intro-line {
+    font-size: clamp(21px, 5.6vw, 24px) !important;
+    line-height: 1.38 !important;
+    margin: 18px 0 16px !important;
+  }
+
+  .intro-screen .intro-subtitle {
+    font-size: 10.5px !important;
+    letter-spacing: 2px !important;
+  }
+
+  .intro-screen .intro-bottom {
+    font-size: 9.5px !important;
+    letter-spacing: 1.6px !important;
+  }
+
+  .intro-screen .begin-btn {
+    min-height: 50px;
+    padding: 14px 26px !important;
+    font-size: 12px !important;
+    letter-spacing: 1.4px !important;
+  }
+}
+

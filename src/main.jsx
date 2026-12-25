@@ -33,10 +33,10 @@ const FAROHAR_MAPS_URL = 'https://share.google/WrOvpKvJFMhsCMPjZ'
 const ZINIBAA_MAPS_URL = 'https://maps.app.goo.gl/6UGxo4Q8Xo3ph9oL9'
 
 const events = [
-  { id: 'abhishek-grahsatak', title: "Abhishek's Grahsatak", date: '26 February 2027', time: '10:00 AM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: "Abhishek’s Day", icon: '✦' },
-  { id: 'reception', title: 'Reception', date: '26 February 2027', time: '7:00 PM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: 'A celebration together', icon: '❋' },
-  { id: 'anjali-grahsatak', title: "Anjali's Grahsatak", date: '27 February 2027', time: '10:00 AM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: "Anjali’s Day", icon: '✿' },
-  { id: 'marriage', title: 'Marriage', date: '27 February 2027', time: '7:00 PM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: 'The forever begins', icon: '♡' },
+  { id: 'abhishek-grahsatak', title: "Abhishek's Grahsatak", date: '26 February 2027', time: '10:00 AM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: 'Morning Blessings', icon: '✦' },
+  { id: 'reception', title: 'Reception', date: '26 February 2027', time: '7:00 PM', venue: 'ZINIBAA FARM', address: 'Beside Ramji Residency, Jahangirpura, Surat, Gujarat, India', map: ZINIBAA_MAPS_URL, day: '26 FEB', category: 'Evening Celebration', icon: '❋' },
+  { id: 'anjali-grahsatak', title: "Anjali's Grahsatak", date: '27 February 2027', time: '10:00 AM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: 'Sacred Morning', icon: '✿' },
+  { id: 'marriage', title: 'Marriage', date: '27 February 2027', time: '7:00 PM', venue: 'Farohar Farms', address: 'Opposite Pal RTO, Adajan, Surat, Gujarat, India', map: FAROHAR_MAPS_URL, day: '27 FEB', category: 'The Forever Begins', icon: '♡' },
 ]
 
 const venues = [
@@ -71,12 +71,12 @@ const venues = [
 ]
 
 const dayLabels = {
-  full: { day1: "ABHISHEK'S DAY · ZINIBAA FARM", day2: "ANJALI'S DAY · FAROHAR FARMS" },
-  abhishek: { day1: "ABHISHEK'S DAY · ZINIBAA FARM", day2: 'THE WEDDING DAY · FAROHAR FARMS' },
-  'abhishek-grahsatak-reception': { day1: "ABHISHEK'S DAY · ZINIBAA FARM", day2: '' },
-  'abhishek-reception-marriage': { day1: 'RECEPTION · ZINIBAA FARM', day2: 'THE WEDDING · FAROHAR FARMS' },
+  full: { day1: 'DAY ONE · ZINIBAA FARM', day2: 'DAY TWO · FAROHAR FARMS' },
+  abhishek: { day1: 'DAY ONE · ZINIBAA FARM', day2: 'DAY TWO · FAROHAR FARMS' },
+  'abhishek-grahsatak-reception': { day1: 'DAY ONE · ZINIBAA FARM', day2: '' },
+  'abhishek-reception-marriage': { day1: 'DAY ONE · ZINIBAA FARM', day2: 'DAY TWO · FAROHAR FARMS' },
   'abhishek-reception': { day1: 'RECEPTION · ZINIBAA FARM', day2: '' },
-  anjali: { day1: '', day2: "ANJALI'S DAY · FAROHAR FARMS" },
+  anjali: { day1: '', day2: 'THE WEDDING DAY · FAROHAR FARMS' },
   'anjali-marriage': { day1: '', day2: 'THE WEDDING · FAROHAR FARMS' },
 }
 const inviteSets = {
@@ -264,7 +264,7 @@ function EventCard({ event, index, coupleLabel, showDayHeader, dayLabel }) {
       <div className="timeline-content">
         {showDayHeader && (
           <div className="timeline-day-pill">
-            <span>{event.date.toUpperCase()}</span>
+            <span>{dayNum} {monthShort} {year}</span>
             <i />
             <em>{dayLabel}</em>
           </div>
@@ -350,6 +350,11 @@ function App() {
   const audioRef = useRef(null)
   const userMutedRef = useRef(false)
   const musicPlayingRef = useRef(false)
+  const pausedByVisibilityRef = useRef(false)
+  const waitingForRestartRef = useRef(false)
+  const playbackOffsetRef = useRef(0)
+  const playbackStartCtxTimeRef = useRef(null)
+  const resumeDelayTimerRef = useRef(null)
   const touchStartXRef = useRef(null)
   const timelineRef = useRef(null)
   const sectionEvents = useMemo(()=>visibleEvents,[inviteType])
@@ -360,6 +365,11 @@ function App() {
   const countdown = {days:Math.floor(remaining/86400000),hours:Math.floor(remaining%86400000/3600000),minutes:Math.floor(remaining%3600000/60000),seconds:Math.floor(remaining%60000/1000)}
   const stopMusic = () => {
     musicPlayingRef.current = false
+    pausedByVisibilityRef.current = false
+    waitingForRestartRef.current = false
+    playbackOffsetRef.current = 0
+    playbackStartCtxTimeRef.current = null
+    if (resumeDelayTimerRef.current) { clearTimeout(resumeDelayTimerRef.current); resumeDelayTimerRef.current = null }
     if (musicTimerRef.current) { clearTimeout(musicTimerRef.current); musicTimerRef.current = null }
     if (audioRef.current) {
       audioRef.current.pause()
@@ -392,39 +402,57 @@ function App() {
     }
     return curve
   }
-  const scheduleMp3Loop = (ctx, buffer, startDelay = 0.04, isFirstPlay = true) => {
+  const scheduleMp3Loop = (ctx, buffer, startDelay = 0.04, isFirstPlay = true, resumeOffset = 0) => {
     if (!musicPlayingRef.current || musicContextRef.current !== ctx || ctx.state === 'closed') return
     const src = ctx.createBufferSource()
     src.buffer = buffer
     const gain = ctx.createGain()
-    const duration = buffer.duration
-    // ~0.26 gain ≈ -11.7 dB: genuinely soft, soothing background flute even at 100% phone volume.
+    const totalDuration = buffer.duration
+    const safeOffset = Math.max(0, Math.min(totalDuration - 0.15, resumeOffset))
+    const remaining = totalDuration - safeOffset
     const targetVol = 0.26
-    // Quick gentle fade-in on first tap (1.5s), soothing long fade-in on loop restarts (5.0s).
-    const fadeIn = Math.min(isFirstPlay ? 1.5 : 5.0, duration * 0.22)
-    // Long velvety 7.0s fade-out reaching exact 0 right at the end of the track.
-    const fadeOut = Math.min(7.0, duration * 0.32)
-    const t0 = ctx.currentTime + startDelay
-    const fadeOutStart = Math.max(t0 + fadeIn + 0.5, t0 + duration - fadeOut)
-    const tEnd = t0 + duration
 
-    gain.gain.setValueCurveAtTime(buildFadeCurve(0, targetVol), t0, fadeIn)
-    gain.gain.setValueCurveAtTime(buildFadeCurve(targetVol, 0), fadeOutStart, Math.max(0.5, tEnd - fadeOutStart))
+    // Quick gentle fade-in on first tap (1.5s), crisp soft fade-in on resume (0.8s), long swell on loop restart (5.0s).
+    const isResume = safeOffset > 0.05
+    const fadeIn = Math.min(isResume ? 0.8 : isFirstPlay ? 1.5 : 5.0, remaining * 0.35)
+    // Long velvety 7.0s fade-out reaching exact 0 right at the end of the track.
+    const fadeOut = Math.min(7.0, remaining * 0.45)
+    const t0 = ctx.currentTime + startDelay
+    const fadeOutStart = Math.max(t0 + fadeIn + 0.1, t0 + remaining - fadeOut)
+    const tEnd = t0 + remaining
+
+    gain.gain.setValueCurveAtTime(buildFadeCurve(0, targetVol), t0, Math.max(0.08, fadeIn))
+    gain.gain.setValueCurveAtTime(buildFadeCurve(targetVol, 0), fadeOutStart, Math.max(0.15, tEnd - fadeOutStart))
 
     src.connect(gain)
     gain.connect(ctx.destination)
+
+    playbackOffsetRef.current = safeOffset
+    playbackStartCtxTimeRef.current = t0
 
     const entry = { src, gain }
     musicSourcesRef.current.push(entry)
     src.onended = () => {
       musicSourcesRef.current = musicSourcesRef.current.filter(item => item !== entry)
       if (!musicPlayingRef.current || musicContextRef.current !== ctx || ctx.state === 'closed') return
-      // Brief 0.35s peaceful breath at 0 volume, then gracefully swell back in from the start.
+      if (pausedByVisibilityRef.current || document.hidden) {
+        waitingForRestartRef.current = true
+        return
+      }
+      // Reset to 0:00 after a peaceful 0.35s breath, then gracefully swell back in.
+      playbackOffsetRef.current = 0
+      playbackStartCtxTimeRef.current = null
+      waitingForRestartRef.current = true
       musicTimerRef.current = setTimeout(() => {
-        scheduleMp3Loop(ctx, buffer, 0.03, false)
+        waitingForRestartRef.current = false
+        if (pausedByVisibilityRef.current || document.hidden) {
+          waitingForRestartRef.current = true
+          return
+        }
+        scheduleMp3Loop(ctx, buffer, 0.03, false, 0)
       }, 350)
     }
-    src.start(t0)
+    src.start(t0, safeOffset)
   }
   const startFallbackAudio = () => {
     if (!audioRef.current) {
@@ -495,7 +523,92 @@ function App() {
       .then(res => (res.ok ? res.arrayBuffer() : null))
       .then(buf => { if (buf && !musicBufferRef.current) musicRawRef.current = buf })
       .catch(() => {})
+
+    const pauseForBackground = () => {
+      if (!musicPlayingRef.current || userMutedRef.current || pausedByVisibilityRef.current) return
+      pausedByVisibilityRef.current = true
+      if (resumeDelayTimerRef.current) {
+        clearTimeout(resumeDelayTimerRef.current)
+        resumeDelayTimerRef.current = null
+      }
+      if (musicTimerRef.current) {
+        clearTimeout(musicTimerRef.current)
+        musicTimerRef.current = null
+        waitingForRestartRef.current = true
+      }
+
+      // Save the exact playback position and cleanly stop source nodes to avoid stale buffer crackle on resume.
+      const ctx = musicContextRef.current
+      const buffer = musicBufferRef.current
+      if (ctx && buffer && playbackStartCtxTimeRef.current !== null) {
+        const elapsed = Math.max(0, ctx.currentTime - playbackStartCtxTimeRef.current)
+        const nextPos = playbackOffsetRef.current + elapsed
+        if (nextPos >= buffer.duration - 0.4) {
+          playbackOffsetRef.current = 0
+          waitingForRestartRef.current = true
+        } else {
+          playbackOffsetRef.current = nextPos
+        }
+        playbackStartCtxTimeRef.current = null
+      }
+
+      const sources = musicSourcesRef.current
+      musicSourcesRef.current = []
+      sources.forEach(({ src }) => {
+        try {
+          src.onended = null
+          src.stop()
+          src.disconnect()
+        } catch {}
+      })
+
+      if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause()
+      }
+    }
+
+    const resumeFromBackground = () => {
+      if (!pausedByVisibilityRef.current || userMutedRef.current || !musicPlayingRef.current) return
+      pausedByVisibilityRef.current = false
+      if (resumeDelayTimerRef.current) clearTimeout(resumeDelayTimerRef.current)
+
+      // Short 180ms settle window lets the OS audio hardware wake cleanly with zero static or glitch.
+      resumeDelayTimerRef.current = setTimeout(() => {
+        resumeDelayTimerRef.current = null
+        if (pausedByVisibilityRef.current || userMutedRef.current || !musicPlayingRef.current || document.hidden) return
+        const ctx = musicContextRef.current
+        const buffer = musicBufferRef.current
+        if (ctx && buffer && ctx.state !== 'closed') {
+          const offset = waitingForRestartRef.current ? 0 : playbackOffsetRef.current
+          waitingForRestartRef.current = false
+          const startFresh = () => {
+            if (pausedByVisibilityRef.current || userMutedRef.current || !musicPlayingRef.current || document.hidden) return
+            scheduleMp3Loop(ctx, buffer, 0.05, false, offset)
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().then(startFresh).catch(() => {})
+          } else {
+            startFresh()
+          }
+        } else if (audioRef.current) {
+          audioRef.current.play().catch(() => {})
+        }
+      }, 180)
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) pauseForBackground()
+      else resumeFromBackground()
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', pauseForBackground)
+    window.addEventListener('pageshow', resumeFromBackground)
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', pauseForBackground)
+      window.removeEventListener('pageshow', resumeFromBackground)
       stopMusic()
       if (musicContextRef.current) {
         const ctx = musicContextRef.current
